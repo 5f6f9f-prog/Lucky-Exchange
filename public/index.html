@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f2ee">
+<meta name="theme-color" content="#f5f3f0">
 <title>Lucky Exchange</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
@@ -46,12 +46,13 @@
     <header class="app-header">
       <div class="mobile-brand"><svg class="brand-icon"><use href="#i-brand"/></svg> Lucky Exchange</div>
       <div class="breadcrumb"><span>Lucky Exchange</span><span class="crumb-slash">/</span><strong id="crumb">Обмен</strong></div>
-      <div class="mode"><span class="mode-dot"></span> Демо-режим</div>
+      <div class="mode"><span class="mode-dot"></span> Заявки менеджеру</div>
     </header>
     <main class="content">
       <section id="page-exchange" class="page">
-        <div class="page-heading">
-          <div><div class="eyebrow"><span></span> EXCHANGE TERMINAL</div><h1>Обмен валют<span class="accent">.</span></h1><p>Выберите валюты, проверьте курс и создайте заявку.</p></div>
+        <div class="page-heading exchange-hero">
+          <div class="hero-copy"><div class="eyebrow"><span></span> LUCKY EXCHANGE</div><h1>Обмен валют<span class="accent">.</span></h1><p>Выберите направление и рассчитайте сумму.</p></div>
+          <div class="hero-art" aria-hidden="true"></div>
         </div>
         <div class="dashboard">
           <div class="exchange-panel">
@@ -89,14 +90,14 @@
                   <path id="chartArea" fill="url(#chartFill)"/><path id="chartLine" fill="none" stroke="#aab6ff" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
                 </svg>
               </div>
-              <div class="market-foot"><div class="periods"><button data-days="1" class="selected">24ч</button><button data-days="7">7д</button></div><span id="chartSource">Демо</span></div>
+              <div class="market-foot"><div class="periods"><button data-days="1" class="selected">24ч</button><button data-days="7">7д</button></div><span id="chartSource">Источник</span></div>
             </div>
             <div class="help-card">
               <div class="help-icon"><svg><use href="#i-support"/></svg></div>
               <div><span class="micro">ПОДДЕРЖКА</span><h3>Нужна помощь?</h3><p>Задайте вопрос по направлению или заявке.</p></div>
               <button class="help-link" data-page="support">Связаться с менеджером <svg><use href="#i-arrow"/></svg></button>
             </div>
-            <div class="notice"><svg><use href="#i-shield"/></svg><p>Демо-заявки не переводят средства. Не отправляйте seed-фразы и данные карт.</p></div>
+            <div class="notice"><svg><use href="#i-shield"/></svg><p>Заявка не переводит средства. Не отправляйте seed-фразы и данные карт.</p></div>
           </aside>
         </div>
       </section>
@@ -106,7 +107,7 @@
       </section>
       <section id="page-about" class="page" hidden>
         <div class="page-heading"><div><div class="eyebrow"><span></span> LUCKY EXCHANGE</div><h1>О сервисе<span class="accent">.</span></h1><p>Информация о приложении и документах.</p></div></div>
-        <div class="about-panel"><img src="/assets/orbits.png" alt="Орбитальный знак Lucky Exchange"><div><h2>Lucky Exchange</h2><p>Калькулятор цифровых валют и заявки менеджеру. Выберите направление, проверьте условия и отправьте заявку на рассмотрение.</p><p>Сейчас доступен демонстрационный режим без реальных платежей.</p></div></div>
+        <div class="about-panel"><img src="/assets/orbits.png" alt="Орбитальный знак Lucky Exchange"><div><h2>Lucky Exchange</h2><p>Калькулятор цифровых валют и заявки менеджеру. Выберите направление, проверьте условия и отправьте заявку на рассмотрение.</p><p>Курс и условия операции подтверждает менеджер. Платежи в приложении не принимаются.</p></div></div>
         <div class="list-panel doc-links"><h2>Документы</h2><button data-doc="privacy">Политика конфиденциальности <svg><use href="#i-arrow"/></svg></button><button data-doc="offer">Договор оферты <svg><use href="#i-arrow"/></svg></button></div>
       </section>
       <section id="page-support" class="page" hidden>
@@ -125,3 +126,4 @@
 <dialog id="modal"><div class="sheet-head"><div><span class="micro" id="modalKicker">LUCKY EXCHANGE</span><h2 id="modalTitle"></h2></div><button id="closeModal" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button></div><div id="modalBody"></div></dialog>
 </body>
 </html>
+

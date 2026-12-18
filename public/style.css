@@ -15,3 +15,148 @@ dialog{border:1px solid var(--line);background:var(--paper);color:var(--ink);bor
 @media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,border-color .15s,color .15s}}
 .coin[data-code="BTC"]{background:#e99922}.coin[data-code="ETH"]{background:#7468c8}.coin[data-code="USDT"]{background:#168c80}.coin[data-code="USDC"]{background:#2774c9}.coin[data-code="SOL"]{background:#5846b8}.coin[data-code="RUB"],.coin[data-code="EUR"],.coin[data-code="USD"],.coin[data-code="RSD"],.coin[data-code="KZT"]{background:#e1e4fb;color:#2942bb}
 .order-tools{display:flex;gap:8px;margin-bottom:15px}.order-tools .search-wrap{flex:1}.order-tools .secondary{display:grid;place-items:center;padding:9px}.value-row input#result{outline-offset:3px}.value-row input#result::placeholder{color:#a0a7bd}
+
+
+/* Lucky Exchange — Orbit surfaces */
+:root {
+  --bg:#f5f3f0;
+  --paper:#fffefd;
+  --white:#fff;
+  --ink:#20233b;
+  --muted:#656b80;
+  --line:#e2dfdf;
+  --blue:#3049ed;
+  --blue2:#253bc7;
+  --lav:#e9e7ff;
+  --soft:#f0f1ff;
+  --radius:26px;
+}
+body { background:var(--bg); }
+.app-header {
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.content { padding-top:26px; }
+.exchange-hero {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  min-height:178px;
+  margin:0 0 22px;
+  padding:24px 30px;
+  border-radius:var(--radius);
+  border:1px solid #e4d9d0;
+  background:#f2e8df;
+}
+.hero-copy { position:relative; z-index:1; max-width:65%; }
+.hero-art {
+  position:absolute;
+  inset:0 0 0 auto;
+  width:42%;
+  background:url('/assets/orbits.png') center 53% / cover no-repeat;
+  mix-blend-mode:multiply;
+  mask-image:linear-gradient(to right,transparent,#000 25%);
+  pointer-events:none;
+}
+.exchange-hero h1 { font-size:clamp(36px,4.2vw,62px); margin:9px 0 5px; }
+.exchange-hero .eyebrow { color:#414769; }
+.exchange-hero p { color:#54586d; }
+.exchange-panel,.list-panel,.about-panel {
+  background:var(--paper);
+  border:1px solid #e1dedd;
+  box-shadow:0 5px 18px #25234308,0 1px 2px #25234308;
+}
+.exchange-panel { padding:clamp(18px,2.2vw,30px); }
+.panel-title { margin-bottom:18px; }
+.panel-title h2 { font-size:22px; }
+.panel-icon { color:var(--blue); background:var(--soft); }
+.currency-field {
+  border:1px solid #e0e1f3;
+  border-radius:20px;
+  padding:16px 18px;
+  background:linear-gradient(120deg,#f0f1ff,#f7f6ff);
+}
+.receive-field { background:#f6f5f2; border-color:#e5e1de; }
+.field-top { font-size:13px; }
+.type-tag { border:0; background:#ffffffb3; padding:5px 8px; }
+.value-row { margin:13px 0; }
+.value-row input { font-variant-numeric:tabular-nums; }
+.currency-picker {
+  border:1px solid #dcddea;
+  background:#fff;
+  padding:6px 9px 6px 6px;
+  box-shadow:0 2px 4px #262b4b0b;
+}
+.coin { width:34px;height:34px; }
+.swap-wrap { height:14px; }
+.swap-btn { width:40px;height:40px;border:3px solid var(--paper);background:var(--blue);color:white; }
+.quick button {
+  background:#ffffffb8;
+  border-color:#dcdff2;
+  padding:6px 10px;
+}
+.quick button:hover,.quick button:focus-visible { background:var(--lav);color:var(--blue2); }
+.quote-info { padding:5px 0; }
+.quote-line { padding:6px 0; }
+.primary { min-height:52px; border-radius:16px; }
+.primary:disabled { background:#e4e4ee; color:#62677d; }
+.market-card {
+  background:radial-gradient(ellipse at 100% 0%,#465bd2 0%,transparent 53%),linear-gradient(150deg,#273576,#18214d);
+  padding:23px 21px 18px;
+  border:1px solid #293976;
+  box-shadow:0 8px 22px #202c6324;
+}
+.market-price { font-variant-numeric:tabular-nums; }
+.chart-wrap { margin-top:19px; }
+.help-card {
+  background:#e9e7ff;
+  border:1px solid #d8d4f5;
+  padding:20px;
+}
+.help-icon { border-radius:13px; }
+.mode { background:var(--soft); border-color:#dedff4; }
+.bottom-nav { backdrop-filter:blur(16px); }
+dialog { border:1px solid var(--line); }
+@media(min-width:951px) {
+  .exchange-hero { min-height:190px; }
+  .app-header { height:62px; }
+}
+@media(max-width:680px) {
+  .app-header { height:54px; padding:0 15px; }
+  .mobile-brand { font-size:18px; }
+  .mode { font-size:10px; padding:5px 8px; gap:5px; }
+  .mode-dot { width:6px;height:6px; }
+  .content { padding:12px 12px calc(82px + env(safe-area-inset-bottom)); }
+  .exchange-hero { min-height:126px; padding:15px 16px; margin-bottom:12px; border-radius:20px; }
+  .hero-copy { max-width:69%; }
+  .hero-art { width:38%; background-position:center; mask-image:linear-gradient(to right,transparent,#000 23%); }
+  .exchange-hero h1 { font-size:clamp(27px,8vw,42px); margin:7px 0 4px; }
+  .exchange-hero .eyebrow { font-size:8px; letter-spacing:1px; }
+  .exchange-hero p { font-size:12px; line-height:1.35; }
+  .exchange-panel { padding:13px; border-radius:21px; }
+  .panel-title { margin-bottom:12px; }
+  .panel-title .micro { font-size:9px; }
+  .panel-title h2 { font-size:19px; margin-top:3px; }
+  .panel-icon { width:33px;height:33px;padding:7px;border-radius:10px; }
+  .currency-field { padding:12px; border-radius:16px; }
+  .value-row { margin:9px 0; }
+  .value-row input { font-size:32px; }
+  .currency-picker { padding:4px 7px 4px 4px; }
+  .coin { width:28px;height:28px; }
+  .quick { gap:4px; }
+  .quick button { padding:5px 7px; font-size:10px; }
+  .quote-info { margin:9px 0; }
+  .quote-line { padding:4px 0; }
+  .market-column { margin-top:12px; gap:12px; }
+  .market-card,.help-card { border-radius:20px; }
+  .bottom-nav { padding:5px 8px calc(5px + env(safe-area-inset-bottom)); }
+  .bottom-nav button { border-radius:12px; padding:6px 2px; }
+  .bottom-nav button.active { background:var(--soft); }
+}
+@media(max-width:350px) {
+  .mode { display:none; }
+  .hero-copy { max-width:73%; }
+  .quick button { padding:5px; }
+}

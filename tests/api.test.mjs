@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-test('demo API validates consent, isolates orders and deduplicates retries',async()=>{
+test('API validates consent, isolates orders and deduplicates retries',async()=>{
   const dir=mkdtempSync(path.join(tmpdir(),'lucky-test-'));
   const proc=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{
     ...process.env,PORT:'0',HOST:'127.0.0.1',BOT_TOKEN:'',MINI_APP_URL:'',MANAGER_CHAT_ID:'',
@@ -43,7 +43,7 @@ test('demo API validates consent, isolates orders and deduplicates retries',asyn
     const reverse=await call('quote',{from:'RUB',to:'USDT',amount:100,mode:'receive'});
     assert.equal(reverse.status,200);assert.ok(reverse.data.result>=100);
     const chart=await call('market/chart?code=BTC&days=7');
-    assert.equal(chart.status,200);assert.equal(chart.data.source,'Демо-график');assert.ok(chart.data.points.length>1);
+    assert.equal(chart.status,200);assert.equal(chart.data.source,'Модельный график');assert.ok(chart.data.points.length>1);
     assert.equal((await call('market/chart?code=BAD&days=1')).status,400);
     const cancel=await call('orders/'+created.data.id+'/cancel',{},false);assert.equal(cancel.status,400);
     const cancelled=await call('orders/'+created.data.id+'/cancel',{});
@@ -57,3 +57,4 @@ test('demo API validates consent, isolates orders and deduplicates retries',asyn
     rmSync(dir,{recursive:true,force:true});
   }
 });
+

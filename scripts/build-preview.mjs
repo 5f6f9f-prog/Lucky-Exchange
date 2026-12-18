@@ -28,7 +28,7 @@ window.fetch=async function(url,opts={}) {
     if(p==='catalog') return reply({assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION,demo:true});
     if(p.startsWith('docs/')) return reply({text:docs[p.split('/')[1]],version:DOC_VERSION});
     if(p==='quote') {
-      const q={...calculateRequestedQuote(b.from,b.to,b.amount,b.mode||'send'),priceSource:'Демо-курс',quoteId:random(),expires:Date.now()+60000};
+      const q={...calculateRequestedQuote(b.from,b.to,b.amount,b.mode||'send'),priceSource:'Справочный курс',quoteId:random(),expires:Date.now()+60000};
       quotes.set(q.quoteId,q);return reply(q);
     }
     if(p==='orders' && !opts.body) return reply({orders:[...orders].reverse()});
@@ -47,13 +47,13 @@ window.fetch=async function(url,opts={}) {
       const o=orders.find(x=>x.id===m[1]);if(!o||o.status!=='На рассмотрении') throw Error('Нельзя отменить заявку');
       o.status='Отменена';o.events.push({status:o.status,at:new Date().toISOString()});save();return reply(o);
     }
-    if(p==='support') return reply({demo:true});
+    if(p==='support') return reply({error:'Поддержка доступна в Telegram'},503);
     if(p==='market/chart') {
       const code=u.searchParams.get('code'),days=Number(u.searchParams.get('days')),a=getAsset(code);
       if(!a||a.kind!=='crypto'||![1,7].includes(days)) throw Error('Недоступный график');
       const price=1/a.rate,phase=code.charCodeAt(0)*0.6,now=Date.now();
       const points=Array.from({length:48},(_,i)=>{const t=i/47;return [now-days*86400000*(1-t),price*(1+Math.sin(t*12+phase)*.009+Math.sin(t*31+phase)*.003+(t-1)*.012)];});
-      points[47][1]=price;return reply({code,days,points,source:'Демо-график'});
+      points[47][1]=price;return reply({code,days,points,source:'Модельный график'});
     }
     return reply({error:'Недоступно в офлайн-превью'},404);
   } catch(e){return reply({error:e.message},400);}
@@ -66,3 +66,4 @@ let html=read('public/index.html')
   .replace('</body>',()=>'<script>'+domain+'\n'+mock+'\n'+read('public/app.js')+'</script>\n</body>');
 writeFileSync(path.join(root,'preview.html'),html);
 console.log('Создан preview.html');
+

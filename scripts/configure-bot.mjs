@@ -10,8 +10,9 @@ async function call(method,data) {
   if (!result.ok) throw Error(method+': '+result.description);
 }
 await call('setMyName',{name:'Lucky Exchange'});
-await call('setMyDescription',{description:'Lucky Exchange — расчёт обмена цифровых валют и заявка менеджеру. Откройте мини-приложение, выберите валюты и проверьте условия. Доступен деморежим.'});
-await call('setMyShortDescription',{short_description:'Lucky Exchange · Обмен цифровых валют · Демо'});
+await call('setMyDescription',{description:'Lucky Exchange — расчёт обмена цифровых валют и заявка менеджеру. Откройте мини-приложение, выберите валюты и проверьте условия.'});
+await call('setMyShortDescription',{short_description:'Lucky Exchange · Обмен цифровых валют'});
 await call('setMyCommands',{commands:COMMANDS});
 await call('setChatMenuButton',{menu_button:{type:'web_app',text:'Зайти в мини-апп',web_app:{url:config.url}}});
 console.log('Название, описание, команды и кнопка меню настроены. Аватар загрузите через BotFather.');
+

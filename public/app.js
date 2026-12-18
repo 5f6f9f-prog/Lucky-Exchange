@@ -211,7 +211,7 @@ function renderReview() {
     <label class="check"><input type="checkbox" name="offer" ${d.offer?'checked':''}><span>Принимаю <button type="button" class="text-link" data-review-doc="offer">договор оферты</button></span></label>
     <label class="check"><input type="checkbox" name="privacy" ${d.privacy?'checked':''}><span>Подтверждаю ознакомление с <button type="button" class="text-link" data-review-doc="privacy">политикой конфиденциальности</button></span></label>
     <p id="reviewError" class="modal-note" role="status"></p>
-    <button type="submit" id="sendOrder" class="primary">Создать демо-заявку ${icon('arrow')}</button>
+    <button type="submit" id="sendOrder" class="primary">Отправить заявку ${icon('arrow')}</button>
   </form>`;
   const form=$('#reviewForm');
   function capture() {
@@ -235,7 +235,7 @@ function renderReview() {
     try {
       const o=await api('orders',{...d,quoteId:q.quoteId,requestKey:r.key,version:state.version});
       state.quote=null;state.review=null;updateTTL();
-      setMessage('Демо-заявка '+o.id+' создана.','success');
+      setMessage('Заявка '+o.id+' создана.','success');
       modal.close();page('orders');await loadOrders(o.id);
       tg?.HapticFeedback?.notificationOccurred('success');
     } catch(err) {if($('#reviewError')) $('#reviewError').textContent=err.message;}
@@ -333,8 +333,8 @@ $('#supportForm').onsubmit=async e=>{
   b.disabled=true;msg.textContent='Отправляем…';
   try {
     const r=await api('support',{message:$('#supportText').value});
-    msg.textContent=r.demo?'Демо: сообщение проверено, менеджеру не отправлено.':'Обращение поставлено в очередь менеджеру.';
-    if(!r.demo) $('#supportText').value='';
+    msg.textContent=r.ok?'Обращение поставлено в очередь менеджеру.':'Поддержка сейчас недоступна.';
+    if(r.ok) $('#supportText').value='';
   } catch(err){msg.textContent=err.message;}
   finally{b.disabled=false;}
 };
@@ -354,3 +354,4 @@ async function init() {
   } catch(e){setMessage(e.message,'error');}
 }
 init();
+

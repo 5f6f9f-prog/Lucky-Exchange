@@ -100,7 +100,7 @@ const server=http.createServer(async(req,res)=>{
       if (req.method==='POST' && p==='/api/quote') {
         const b=await body(req);
         const rates=config.priceMode==='coingecko'?await marketRates(b.from,b.to,config.priceKey):null;
-        const q={...calculateRequestedQuote(b.from,b.to,b.amount,b.mode||'send',rates),priceSource:rates?'CoinGecko':'Демо-курс'};
+        const q={...calculateRequestedQuote(b.from,b.to,b.amount,b.mode||'send',rates),priceSource:rates?'CoinGecko':'Справочный курс'};
         const quoteId=id(), expires=Date.now()+60000;
         quotes.set(quoteId,{...q,user,expires});
         return json(res,200,{...q,quoteId,expires});
@@ -131,7 +131,7 @@ const server=http.createServer(async(req,res)=>{
         order.events=[{status:order.status,at:order.created}];
         consent(user,b.offer,b.privacy);
         db.orders.push(order);
-        enqueue('Демо-заявка '+order.id+'\nПользователь: '+user+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nСеть: '+(order.network||'—')+'\nАдрес: '+(order.destination||'—')+'\nТег: '+(order.memo||'—')+'\nОтправка: '+b.method+'\nПолучение: '+(order.payout||'—'),user);
+        enqueue('Заявка '+order.id+'\nПользователь: '+user+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nСеть: '+(order.network||'—')+'\nАдрес: '+(order.destination||'—')+'\nТег: '+(order.memo||'—')+'\nОтправка: '+b.method+'\nПолучение: '+(order.payout||'—'),user);
         save(); quotes.delete(b.quoteId);
         return json(res,201,{id:order.id,status:order.status});
       }
@@ -147,7 +147,7 @@ const server=http.createServer(async(req,res)=>{
       if (req.method==='POST' && p==='/api/support') {
         const b=await body(req), msg=typeof b.message==='string'?b.message.trim():'';
         if (msg.length<3 || msg.length>1500) throw Error('Введите сообщение от 3 до 1500 символов');
-        if (!config.token) return json(res,200,{demo:true});
+        if (!config.token) return json(res,503,{error:'Поддержка сейчас недоступна'});
         enqueue('Обращение пользователя '+user+'\n'+msg,user);save();
         return json(res,200,{ok:true});
       }
@@ -195,7 +195,7 @@ async function handleUpdate(u) {
     if (!order || !/^[0-3]$/.test(index||'')) return send(chat,'Формат /status ID НОМЕР\n'+ORDER_STATES.map((s,i)=>i+' — '+s).join('\n'));
     try {
       changeStatus(order,ORDER_STATES[Number(index)],'manager');
-      enqueue('Статус демо-заявки '+order.id+' — '+order.status,order.userId,order.userId);
+      enqueue('Статус заявки '+order.id+' — '+order.status,order.userId,order.userId);
       save();return send(chat,'Статус '+order.id+' обновлён — '+order.status);
     } catch(e) {return send(chat,e.message);}
   }
@@ -209,9 +209,9 @@ async function handleUpdate(u) {
     try {
       await telegram('setChatMenuButton',{chat_id:m.chat.id,menu_button:{type:'web_app',text:'Зайти в мини-апп',web_app:{url:config.url}}});
     } catch { console.error('Не удалось обновить кнопку чата'); }
-    return send(chat,'Lucky Exchange\nОбмен цифровых валют. Сейчас доступен деморежим.',{reply_markup:appButton()});
+    return send(chat,'Lucky Exchange\nРасчёт курса и заявка менеджеру.',{reply_markup:appButton()});
   }
-  if (cmd==='about') return send(chat,'Lucky Exchange — приложение для расчёта обмена и отправки заявки менеджеру. Реальные средства в деморежиме не принимаются.');
+  if (cmd==='about') return send(chat,'Lucky Exchange — приложение для расчёта обмена и отправки заявки менеджеру. Платежи в приложении не принимаются.');
   if (cmd==='privacy' || cmd==='offer') return send(chat,documentText(cmd));
   if (cmd==='consent') return send(chat,'Прочитайте /offer и /privacy. Нажимая кнопку, вы принимаете оферту и подтверждаете ознакомление с политикой. Версия '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:'Принять и подтвердить',callback_data:'accept_documents:'+DOC_VERSION}]]}});
   if (cmd==='orders') {
@@ -259,6 +259,7 @@ setInterval(()=>{
   for (const [k,v] of rateLimits) if(t-v.start>60000) rateLimits.delete(k);
 },60000).unref();
 server.listen(config.port,config.host,()=>{
-  console.log('Lucky Exchange demo: http://'+config.host+':'+server.address().port);
+  console.log('Lucky Exchange: http://'+config.host+':'+server.address().port);
   if (config.token) {poll();setInterval(flush,3000).unref();}
 });
+

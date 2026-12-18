@@ -45,7 +45,7 @@ export async function priceChart(code,days,mode='static',key='') {
   const cached=chartCache.get(cacheKey);
   if (cached && now-cached.at<60000 && mode==='coingecko') return cached.data;
   if (mode==='static') {
-    // Illustrative series for the demo dashboard, explicitly labelled in the UI.
+    // Illustrative series, labelled in the UI.
     const price=1/a.rate, count=48, phase=Object.keys(ids).indexOf(code)*0.6;
     const points=Array.from({length:count},(_,i)=>{
       const t=i/(count-1);
@@ -53,7 +53,7 @@ export async function priceChart(code,days,mode='static',key='') {
       return [Math.round(now-days*86400000*(1-t)),price*(1+wave)];
     });
     points[points.length-1][1]=price;
-    return {code,days,points,source:'Демо-график'};
+    return {code,days,points,source:'Модельный график'};
   }
   try {
     const url=new URL('https://api.coingecko.com/api/v3/coins/'+ids[code]+'/market_chart');
@@ -70,3 +70,4 @@ export async function priceChart(code,days,mode='static',key='') {
     chartCache.set(cacheKey,{at:now,data});return data;
   } catch { throw Error('График временно недоступен'); }
 }
+

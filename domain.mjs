@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const DOC_VERSION = '2026-12-18-v2';
+export const DOC_VERSION = '2026-12-18-v3';
 export const ASSETS = [
   {code:'RUB', name:'Российский рубль', kind:'fiat', rate:100, symbol:'₽'},
   {code:'USDT', name:'Tether', kind:'crypto', rate:1, symbol:'₮', networks:['TRC20','ERC20','BEP20']},
@@ -91,3 +91,4 @@ export function changeStatus(order,status,actor) {
   order.events ||= [{status:'На рассмотрении',at:order.created}];
   order.events.push({status,at:new Date().toISOString(),actor});
 }
+
