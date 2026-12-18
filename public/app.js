@@ -1,0 +1,356 @@
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n);
+const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?4:2}).format(n);
+const date=n=>new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(new Date(n));
+const names={exchange:'Обмен',orders:'Мои заявки',about:'О сервисе',support:'Поддержка'};
+const modal=$('#modal'), mb=$('#modalBody');
+let tg=null, quoteTimer, quoteSeq=0, chartSeq=0, currentPage='exchange', modalKind='';
+const state={assets:[],from:'RUB',to:'USDT',quote:null,version:'',busy:false,mode:'send',review:null,market:'BTC',days:1,orders:[],filter:'Все'};
+let favorites=[];
+try {favorites=JSON.parse(localStorage.getItem('lucky-favorites')||'[]');if(!Array.isArray(favorites)) favorites=[];} catch {}
+const asset=code=>state.assets.find(a=>a.code===code);
+const parseValue=el=>Number(el.value.replace(/[\s\u00a0\u202f]/g,'').replace(',','.'));
+async function api(path,data) {
+  const headers={};
+  if(data!==undefined) headers['Content-Type']='application/json';
+  if(tg?.initData) headers['X-Telegram-Init-Data']=tg.initData;
+  let res;
+  try {res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers,body:data===undefined?undefined:JSON.stringify(data)});}
+  catch {throw Error('Нет соединения с сервером');}
+  let obj;try {obj=await res.json();} catch {throw Error('Ошибка ответа сервера');}
+  if(!res.ok) throw Error(obj.error||'Ошибка запроса');
+  return obj;
+}
+function openSheet(title,kind) {
+  modalKind=kind;$('#modalTitle').textContent=title;mb.replaceChildren();
+  if(!modal.open) modal.showModal();
+}
+$('#closeModal').onclick=()=>modal.close();
+modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
+modal.addEventListener('close',()=>{modalKind='';});
+function page(name) {
+  if(!names[name]) return;
+  currentPage=name;
+  for(const p of $$('.page')) p.hidden=p.id!=='page-'+name;
+  for(const b of $$('[data-page]')) {
+    b.classList.toggle('active',b.dataset.page===name);
+    if(b.classList.contains('active')) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  }
+  $('#crumb').textContent=names[name];window.scrollTo(0,0);
+  if(name==='orders') loadOrders();
+  if(tg?.BackButton) {if(name==='exchange')tg.BackButton.hide();else tg.BackButton.show();}
+}
+document.addEventListener('click',e=>{
+  const nav=e.target.closest('[data-page]');if(nav){page(nav.dataset.page);return;}
+  const doc=e.target.closest('[data-doc]');if(doc){showDoc(doc.dataset.doc);return;}
+});
+function coin(a) {
+  return '<span class="coin" data-code="'+esc(a.code)+'" aria-hidden="true">'+esc(a.symbol)+'</span>';
+}
+function renderDirection() {
+  for(const [side,code] of [['from',state.from],['to',state.to]]) {
+    const a=asset(code);
+    $('#'+side+'Button').innerHTML=coin(a)+esc(code)+icon('down');
+    $('#'+side+'Button').setAttribute('aria-label','Выбрать валюту '+(side==='from'?'отправки':'получения')+', сейчас '+code);
+    $('#'+side+'Type').textContent=a.kind==='fiat'?'FIAT':'CRYPTO';
+  }
+  const a=asset(state.from);
+  const amounts=a.code==='RUB'?[5000,10000,25000,50000]:a.kind==='fiat'?[50,100,250,500]:
+    ['BTC','ETH'].includes(a.code)?[0.001,0.01,0.05,0.1]:[1,10,50,100];
+  const quick=$('#quick');quick.replaceChildren();
+  for(const n of amounts) {
+    const b=document.createElement('button');b.textContent=fmt(n)+' '+a.code;
+    b.onclick=()=>{state.mode='send';$('#amount').value=String(n).replace('.',',');calculate();};quick.append(b);
+  }
+}
+function picker(side) {
+  openSheet('Выберите валюту','picker');
+  mb.innerHTML='<div class="search-wrap">'+icon('search')+'<input id="assetSearch" placeholder="Название или тикер" aria-label="Поиск валюты"></div><div class="filter-row" id="assetFilters" style="margin-top:10px"></div><div class="asset-list" id="assetList"></div>';
+  let filter='Все';
+  const filters=$('#assetFilters'), list=$('#assetList'), search=$('#assetSearch');
+  function render() {
+    filters.replaceChildren();
+    for(const f of ['Все','Избранное','Крипто','Фиат']) {
+      const b=document.createElement('button');b.textContent=f;b.className=f===filter?'selected':'';
+      b.onclick=()=>{filter=f;render();};filters.append(b);
+    }
+    list.replaceChildren();
+    const other=asset(side==='from'?state.to:state.from);
+    const q=search.value.trim().toLowerCase();
+    const items=state.assets.filter(a=>a.code!==other.code && !(a.kind==='fiat'&&other.kind==='fiat') &&
+      (a.code+' '+a.name).toLowerCase().includes(q) &&
+      (filter==='Все'||(filter==='Избранное'&&favorites.includes(a.code))||(filter==='Крипто'&&a.kind==='crypto')||(filter==='Фиат'&&a.kind==='fiat')));
+    for(const a of items) {
+      const row=document.createElement('div');row.className='asset-row';
+      const select=document.createElement('button');select.className='asset-select';
+      select.innerHTML=coin(a)+'<span><strong>'+esc(a.code)+'</strong><small>'+esc(a.name)+'</small></span>';
+      select.onclick=()=>{state[side]=a.code;modal.close();state.mode='send';renderDirection();calculate();};
+      const star=document.createElement('button');star.className='star'+(favorites.includes(a.code)?' on':'');
+      star.innerHTML=icon('star');star.setAttribute('aria-label','Избранное '+a.code);star.setAttribute('aria-pressed',String(favorites.includes(a.code)));
+      star.onclick=()=>{
+        favorites=favorites.includes(a.code)?favorites.filter(c=>c!==a.code):[...favorites,a.code];
+        try{localStorage.setItem('lucky-favorites',JSON.stringify(favorites));}catch{}
+        render();
+      };
+      row.append(select,star);list.append(row);
+    }
+    if(!items.length) list.innerHTML='<div class="empty">Валюты не найдены.</div>';
+  }
+  search.oninput=render;render();
+}
+$('#fromButton').onclick=()=>picker('from');
+$('#toButton').onclick=()=>picker('to');
+$('#swap').onclick=()=>{
+  [state.from,state.to]=[state.to,state.from];
+  if(state.quote) $('#amount').value=String(state.quote.result).replace('.',',');
+  state.mode='send';renderDirection();calculate();
+};
+function setMessage(text,kind='') {
+  $('#formMessage').textContent=text;$('#formMessage').className='form-message '+kind;
+}
+function updateTTL() {
+  const q=state.quote;
+  const left=q?Math.max(0,Math.ceil((q.expires-Date.now())/1000)):0;
+  $('#ttl').textContent=left?left+' с':'Обновить';
+  $('#review').disabled=!left||state.busy;
+  if(q&&!left) setMessage('Расчёт устарел. Обновите курс.');
+}
+function calculate() {
+  state.quote=null;const seq=++quoteSeq;clearTimeout(quoteTimer);
+  const other=state.mode==='send'?$('#result'):$('#amount');other.value='';
+  $('#rate').textContent='—';$('#fee').textContent='0,5%';updateTTL();
+  const n=parseValue(state.mode==='send'?$('#amount'):$('#result'));
+  if(!Number.isFinite(n)||n<=0) {setMessage('Введите сумму для расчёта.');return;}
+  setMessage('Рассчитываем курс…');
+  quoteTimer=setTimeout(async()=>{
+    try {
+      const q=await api('quote',{from:state.from,to:state.to,amount:n,mode:state.mode});
+      if(seq!==quoteSeq) return;
+      state.quote=q;other.value=fmt(state.mode==='send'?q.result:q.amount);
+      if(state.mode==='receive' && document.activeElement!==$('#result')) $('#result').value=fmt(q.result);
+      $('#rate').textContent='1 '+q.from+' = '+fmt(q.baseRate)+' '+q.to;
+      $('#fee').textContent=fmt(q.feePercent)+'% · '+fmt(q.feeAmount)+' '+q.to;
+      setMessage('Источник: '+q.priceSource+'. Условия уточняет менеджер.');
+      updateTTL();
+    } catch(e) {if(seq===quoteSeq){setMessage(e.message,'error');updateTTL();}}
+  },250);
+}
+$('#amount').oninput=()=>{state.mode='send';calculate();};
+$('#result').oninput=()=>{state.mode='receive';calculate();};
+$('#result').onblur=()=>{if(state.mode==='receive' && state.quote) $('#result').value=fmt(state.quote.result);};
+$('#refresh').onclick=calculate;
+setInterval(updateTTL,1000);
+function renderMarketTabs() {
+  const box=$('#marketTabs');box.replaceChildren();
+  for(const code of ['BTC','ETH','SOL','USDT']) {
+    const b=document.createElement('button');b.textContent=code;b.className=state.market===code?'selected':'';
+    b.onclick=()=>{state.market=code;renderMarketTabs();loadChart();};box.append(b);
+  }
+  for(const b of $$('[data-days]')) b.classList.toggle('selected',Number(b.dataset.days)===state.days);
+}
+for(const b of $$('[data-days]')) b.onclick=()=>{state.days=Number(b.dataset.days);renderMarketTabs();loadChart();};
+function drawChart(points) {
+  const vals=points.map(p=>p[1]), low=Math.min(...vals), high=Math.max(...vals);
+  const span=high-low||Math.max(high*.001,1e-8);
+  const coords=vals.map((v,i)=>[320*i/(vals.length-1),120-(v-low)/span*105]);
+  const line=coords.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
+  $('#chartLine').setAttribute('d',line);$('#chartArea').setAttribute('d',line+' L320 135 L0 135 Z');
+}
+async function loadChart() {
+  const seq=++chartSeq;
+  $('#marketPrice').textContent='—';$('#marketChange').textContent='Загрузка…';$('#chartSource').textContent='';
+  $('#chartLine').setAttribute('d','');$('#chartArea').setAttribute('d','');
+  try {
+    const data=await api('market/chart?code='+state.market+'&days='+state.days);
+    if(seq!==chartSeq) return;
+    const first=data.points[0][1], last=data.points.at(-1)[1], change=(last/first-1)*100;
+    $('#marketPrice').textContent=usd(last);
+    $('#marketChange').textContent=(change>=0?'+':'')+change.toFixed(2)+'% за '+(state.days===1?'24ч':'7д');
+    $('#chartSource').textContent=data.source;drawChart(data.points);
+  } catch(e) {if(seq===chartSeq) $('#marketChange').textContent=e.message;}
+}
+function newKey() {
+  if(crypto.randomUUID) return crypto.randomUUID();
+  return [...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
+function options(items,selected) {
+  return items.map(v=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(v)+'</option>').join('');
+}
+function beginReview() {
+  if(!state.quote || state.quote.expires<=Date.now()) {setMessage('Обновите расчёт.','error');return;}
+  const a=asset(state.quote.from), b=asset(state.quote.to);
+  state.review={quote:state.quote,key:newKey(),draft:{
+    sourceNetwork:a.networks?.[0]||'',network:b.networks?.[0]||'',
+    method:a.kind==='crypto'?'Криптокошелёк':a.code==='RUB'?'СБП':'Банковский перевод',
+    payout:b.code==='RUB'?'СБП':'Банковский перевод',destination:'',memo:'',destinationConfirmed:false,offer:false,privacy:false
+  }};
+  renderReview();
+}
+$('#review').onclick=beginReview;
+function renderReview() {
+  const r=state.review;if(!r) return;
+  const q=r.quote, d=r.draft, a=asset(q.from), b=asset(q.to);
+  openSheet('Проверка заявки','review');
+  mb.innerHTML=`<div class="review-summary">
+    <div class="quote-line"><span>Отдаёте</span><strong>${esc(fmt(q.amount)+' '+q.from)}</strong></div>
+    <div class="quote-line"><span>Получаете</span><strong>${esc(fmt(q.result)+' '+q.to)}</strong></div>
+    <div class="quote-line"><span>Комиссия</span><strong>${esc(fmt(q.feePercent)+'% · '+fmt(q.feeAmount)+' '+q.to)}</strong></div>
+  </div>
+  <form id="reviewForm">
+    ${a.networks?`<div class="modal-section"><label class="input-label" for="sourceNetwork">Сеть отправки</label><select id="sourceNetwork" name="sourceNetwork">${options(a.networks,d.sourceNetwork)}</select></div>`:''}
+    <div class="modal-section"><label class="input-label" for="method">Способ отправки</label><select id="method" name="method">${options(a.kind==='crypto'?['Криптокошелёк']:a.code==='RUB'?['СБП','Банковский перевод']:['Банковский перевод'],d.method)}</select></div>
+    ${b.kind==='crypto'?`<div class="modal-section">
+      <label class="input-label" for="network">Сеть получения</label><select id="network" name="network">${options(b.networks,d.network)}</select>
+      <label class="input-label" for="destination">Адрес получения</label><input id="destination" class="text-input" name="destination" maxlength="150" autocomplete="off" placeholder="Адрес кошелька" value="${esc(d.destination)}">
+      <label class="input-label" for="memo">Memo / Tag при необходимости</label><input id="memo" class="text-input" name="memo" maxlength="80" autocomplete="off" placeholder="Необязательно" value="${esc(d.memo)}">
+      <div class="hint">Проверьте сеть, адрес и тег у получателя.</div><label class="check"><input type="checkbox" name="destinationConfirmed" ${d.destinationConfirmed?'checked':''}><span>Адрес и сеть проверены</span></label>
+    </div>`:`<div class="modal-section"><label class="input-label" for="payout">Способ получения</label><select id="payout" name="payout">${options(b.code==='RUB'?['СБП','Банковский перевод']:['Банковский перевод'],d.payout)}</select><div class="hint">Реквизиты согласуйте с менеджером.</div></div>`}
+    <label class="check"><input type="checkbox" name="offer" ${d.offer?'checked':''}><span>Принимаю <button type="button" class="text-link" data-review-doc="offer">договор оферты</button></span></label>
+    <label class="check"><input type="checkbox" name="privacy" ${d.privacy?'checked':''}><span>Подтверждаю ознакомление с <button type="button" class="text-link" data-review-doc="privacy">политикой конфиденциальности</button></span></label>
+    <p id="reviewError" class="modal-note" role="status"></p>
+    <button type="submit" id="sendOrder" class="primary">Создать демо-заявку ${icon('arrow')}</button>
+  </form>`;
+  const form=$('#reviewForm');
+  function capture() {
+    const f=new FormData(form);
+    for(const k of ['sourceNetwork','network','method','payout','destination','memo']) if(f.has(k)) d[k]=String(f.get(k)).trim();
+    d.offer=f.has('offer');d.privacy=f.has('privacy');d.destinationConfirmed=f.has('destinationConfirmed');
+  }
+  function validate() {
+    capture();
+    const expired=q.expires<=Date.now();
+    $('#sendOrder').disabled=state.busy||expired||!d.offer||!d.privacy||
+      (b.kind==='crypto' && (!d.destinationConfirmed || d.destination.length<12 || !/^[a-zA-Z0-9:_\-.]+$/.test(d.destination) || (d.memo && !/^[a-zA-Z0-9_-]{1,80}$/.test(d.memo))));
+    if(expired) {$('#reviewError').innerHTML='Расчёт устарел. <button type="button" class="text-link" id="newQuote">Обновить курс</button>';
+      $('#newQuote').onclick=()=>{modal.close();calculate();};}
+  }
+  form.addEventListener('input',validate);form.addEventListener('change',validate);
+  for(const link of $$('[data-review-doc]')) link.onclick=e=>{e.preventDefault();capture();showDoc(link.dataset.reviewDoc,true);};
+  form.onsubmit=async e=>{
+    e.preventDefault();validate();if($('#sendOrder').disabled) return;
+    state.busy=true;$('#sendOrder').disabled=true;$('#reviewError').textContent='Отправляем…';
+    try {
+      const o=await api('orders',{...d,quoteId:q.quoteId,requestKey:r.key,version:state.version});
+      state.quote=null;state.review=null;updateTTL();
+      setMessage('Демо-заявка '+o.id+' создана.','success');
+      modal.close();page('orders');await loadOrders(o.id);
+      tg?.HapticFeedback?.notificationOccurred('success');
+    } catch(err) {if($('#reviewError')) $('#reviewError').textContent=err.message;}
+    finally {state.busy=false;updateTTL();if($('#reviewForm')) validate();}
+  };
+  validate();
+  const expiry=setInterval(()=>{
+    if(!modal.open || modalKind!=='review' || state.review!==r) {clearInterval(expiry);return;}
+    if(q.expires<=Date.now()) {validate();clearInterval(expiry);}
+  },1000);
+}
+async function showDoc(type,back=false) {
+  openSheet(type==='privacy'?'Политика конфиденциальности':'Договор оферты','doc');
+  mb.textContent='Загрузка…';
+  try {
+    const doc=await api('docs/'+type);
+    if(modalKind!=='doc') return;
+    const text=document.createElement('div');text.className='doc-text';text.textContent=doc.text;
+    mb.replaceChildren(text);
+    if(back) {
+      const b=document.createElement('button');b.className='secondary';b.style.marginTop='12px';b.textContent='Вернуться к заявке';
+      b.onclick=renderReview;mb.append(b);
+    }
+  } catch(e) {mb.textContent=e.message;}
+}
+function statusClass(s) {return s==='Обработана'?'done':s==='Отменена'?'cancelled':'';}
+function statusBadge(s) {return '<span class="status '+statusClass(s)+'">'+esc(s)+'</span>';}
+async function loadOrders(openId=null) {
+  $('#orderList').innerHTML='<div class="empty">Загрузка…</div>';
+  try {
+    const r=await api('orders');state.orders=r.orders;renderOrders();
+    if(openId) {const o=state.orders.find(x=>x.id===openId);if(o) orderDetails(o);}
+  } catch(e) {$('#orderList').textContent=e.message;}
+}
+function renderOrders() {
+  const filters=$('#orderFilters');filters.replaceChildren();
+  for(const f of ['Все','В работе','Обработаны','Отменены']) {
+    const b=document.createElement('button');b.textContent=f;b.className=f===state.filter?'selected':'';
+    b.onclick=()=>{state.filter=f;renderOrders();};filters.append(b);
+  }
+  const list=$('#orderList');list.replaceChildren();
+  const query=$('#orderSearch').value.trim().toLowerCase();
+  const orders=state.orders.filter(o=>(o.id+' '+o.from+' '+o.to).toLowerCase().includes(query) &&
+    (state.filter==='Все'||(state.filter==='В работе'&&['На рассмотрении','Уточнение данных'].includes(o.status))||
+    (state.filter==='Обработаны'&&o.status==='Обработана')||(state.filter==='Отменены'&&o.status==='Отменена')));
+  if(!orders.length) {
+    const e=document.createElement('div');e.className='empty';e.textContent='Заявок в этой категории пока нет.';list.append(e);
+    if(!state.orders.length) {
+      const b=document.createElement('button');b.className='secondary';b.textContent='Перейти к обмену';b.onclick=()=>page('exchange');list.append(b);
+    }
+    return;
+  }
+  for(const o of orders) {
+    const b=document.createElement('button');b.className='order-row';
+    b.innerHTML='<span><strong>'+esc(fmt(o.amount)+' '+o.from+' → '+fmt(o.result)+' '+o.to)+'</strong><small>'+esc(o.id+' · '+date(o.created))+'</small></span>'+statusBadge(o.status);
+    b.onclick=()=>orderDetails(o);list.append(b);
+  }
+}
+$('#orderSearch').oninput=renderOrders;
+$('#reloadOrders').onclick=()=>loadOrders();
+setInterval(async()=>{
+  if(currentPage!=='orders'||modal.open||document.hidden) return;
+  try {
+    const {orders}=await api('orders');
+    if(JSON.stringify(orders)!==JSON.stringify(state.orders)) {state.orders=orders;renderOrders();}
+  } catch {}
+},20000);
+function orderDetails(o) {
+  openSheet('Заявка '+o.id,'order');
+  const events=o.events||[{status:o.status,at:o.created}];
+  mb.innerHTML=`<div class="review-summary">
+    <div class="quote-line"><span>Отдаёте</span><strong>${esc(fmt(o.amount)+' '+o.from)}</strong></div>
+    <div class="quote-line"><span>Получаете</span><strong>${esc(fmt(o.result)+' '+o.to)}</strong></div>
+    <div class="quote-line"><span>Статус</span>${statusBadge(o.status)}</div>
+    ${o.network?`<div class="quote-line"><span>Сеть</span><strong>${esc(o.network)}</strong></div>`:''}
+    <div class="quote-line"><span>Отправка</span><strong>${esc(o.method)}</strong></div>
+  </div>
+  <div class="timeline">${events.map(e=>'<div><strong>'+esc(e.status)+'</strong><div class="hint">'+esc(date(e.at))+'</div></div>').join('')}</div>
+  <div class="modal-actions"><button class="secondary" id="orderHelp">Поддержка</button>
+  ${['На рассмотрении','Уточнение данных'].includes(o.status)?'<button class="secondary" id="cancelOrder">Отменить</button>':''}</div>`;
+  $('#orderHelp').onclick=()=>{modal.close();page('support');$('#supportText').value='Вопрос по заявке '+o.id+': ';};
+  if($('#cancelOrder')) $('#cancelOrder').onclick=()=>{
+    openSheet('Отменить заявку?','cancel');
+    mb.innerHTML='<p class="modal-note">Заявка '+esc(o.id)+' будет отменена.</p><div class="modal-actions"><button id="confirmCancel" class="primary">Отменить заявку</button><button id="keepOrder" class="secondary">Назад</button></div><p id="cancelError" role="status"></p>';
+    $('#keepOrder').onclick=()=>orderDetails(o);
+    $('#confirmCancel').onclick=async()=>{
+      $('#confirmCancel').disabled=true;
+      try {await api('orders/'+o.id+'/cancel',{});modal.close();await loadOrders();}
+      catch(e){$('#cancelError').textContent=e.message;$('#confirmCancel').disabled=false;}
+    };
+  };
+}
+$('#supportForm').onsubmit=async e=>{
+  e.preventDefault();const b=e.currentTarget.querySelector('button[type=submit]'), msg=$('#supportMessage');
+  b.disabled=true;msg.textContent='Отправляем…';
+  try {
+    const r=await api('support',{message:$('#supportText').value});
+    msg.textContent=r.demo?'Демо: сообщение проверено, менеджеру не отправлено.':'Обращение поставлено в очередь менеджеру.';
+    if(!r.demo) $('#supportText').value='';
+  } catch(err){msg.textContent=err.message;}
+  finally{b.disabled=false;}
+};
+async function init() {
+  if(location.hash.includes('tgWebAppData')||window.TelegramWebviewProxy||window.Telegram?.WebApp) {
+    if(!window.Telegram?.WebApp) await new Promise(resolve=>{
+      const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';
+      s.onload=resolve;s.onerror=resolve;document.head.append(s);setTimeout(resolve,6000);
+    });
+    tg=window.Telegram?.WebApp||null;tg?.ready();tg?.expand();
+    tg?.BackButton?.onClick(()=>{if(modal.open) modal.close();else page('exchange');});
+  }
+  try {
+    const catalog=await api('catalog');state.assets=catalog.assets;state.version=catalog.version;
+    await api('orders');
+    renderDirection();renderMarketTabs();loadChart();
+  } catch(e){setMessage(e.message,'error');}
+}
+init();

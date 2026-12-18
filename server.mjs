@@ -1,0 +1,259 @@
+import http from 'node:http';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { ASSETS, getAsset, calculateRequestedQuote, verifyTelegram, DOC_VERSION, COMMANDS, ORDER_STATES, changeStatus } from './domain.mjs';
+import { config, validateConfig } from './config.mjs';
+import { marketRates, priceChart } from './prices.mjs';
+
+validateConfig();
+const root=path.dirname(fileURLToPath(import.meta.url));
+const dataDir=process.env.DATA_DIR?path.resolve(process.env.DATA_DIR):path.join(root,'data');
+mkdirSync(dataDir,{recursive:true,mode:0o700});
+const dbPath=path.join(dataDir,'store.json');
+const db=existsSync(dbPath)?JSON.parse(readFileSync(dbPath,'utf8')):{orders:[],consents:[],outbox:[],routes:{}};
+function save() {
+  writeFileSync(dbPath+'.tmp',JSON.stringify(db,null,2),{mode:0o600});
+  renameSync(dbPath+'.tmp',dbPath);
+}
+const sessions=new Map(), quotes=new Map(), rateLimits=new Map();
+const id=()=>randomBytes(18).toString('hex');
+const now=()=>new Date().toISOString();
+function documentText(type) {
+  if (!['privacy','offer'].includes(type)) throw Error('Документ не найден');
+  return readFileSync(path.join(root,'legal',type+'.txt'),'utf8')
+    .replaceAll('{{VERSION}}',DOC_VERSION).replaceAll('{{OPERATOR}}',config.operator)
+    .replaceAll('{{EMAIL}}',config.email).replaceAll('{{JURISDICTION}}',config.jurisdiction);
+}
+function enqueue(text,userId,chat=null) {
+  if (!config.token) return;
+  db.outbox.push({id:id(),text,userId,chat,created:now()});
+}
+function json(res,status,obj) {
+  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
+  res.end(JSON.stringify(obj));
+}
+function auth(req,res) {
+  if (config.token) {
+    const user=verifyTelegram(req.headers['x-telegram-init-data'],config.token);
+    if (!user) throw Error('Откройте приложение из Telegram');
+    return user.id;
+  }
+  const cookie=(req.headers.cookie||'').match(/(?:^|;\s*)lucky_demo=([a-f0-9]{36})(?:;|$)/)?.[1];
+  if (cookie && sessions.has(cookie)) return 'demo:'+cookie;
+  const token=id();
+  sessions.set(token,Date.now());
+  res.setHeader('Set-Cookie','lucky_demo='+token+'; HttpOnly; SameSite=Strict; Path=/');
+  return 'demo:'+token;
+}
+function consent(userId,offer,privacy) {
+  if (offer!==true || privacy!==true) throw Error('Подтвердите оба документа');
+  db.consents.push({userId,version:DOC_VERSION,offerAccepted:true,privacyAcknowledged:true,at:now()});
+}
+async function body(req) {
+  let s='';
+  for await (const chunk of req) {
+    s+=chunk;
+    if (s.length>12000) throw Error('Слишком большой запрос');
+  }
+  try { return JSON.parse(s||'{}'); } catch { throw Error('Некорректный JSON'); }
+}
+function limit(key) {
+  const t=Date.now(), entry=rateLimits.get(key)||{start:t,count:0};
+  if (t-entry.start>60000) {entry.start=t;entry.count=0;}
+  entry.count++;rateLimits.set(key,entry);
+  return entry.count<=90;
+}
+function validateDestination(asset,network,destination) {
+  if (asset.kind!=='crypto') return;
+  if (!asset.networks.includes(network)) throw Error('Выберите сеть получения');
+  if (typeof destination!=='string' || destination.trim().length<12 || destination.trim().length>150 ||
+      !/^[a-zA-Z0-9:_\-.]+$/.test(destination.trim())) throw Error('Укажите адрес получения (12–150 символов)');
+}
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+const server=http.createServer(async(req,res)=>{
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('X-Frame-Options','SAMEORIGIN');
+  try {
+    const url=new URL(req.url,'http://localhost');
+    const p=url.pathname;
+    if (p.startsWith('/api/')) {
+      if (!limit(req.socket.remoteAddress||'unknown')) return json(res,429,{error:'Слишком много запросов'});
+      if (req.method==='POST') {
+        if (!(req.headers['content-type']||'').startsWith('application/json')) return json(res,415,{error:'Требуется JSON'});
+        if (req.headers.origin) {
+          const allowed=new Set(['http://'+req.headers.host,'https://'+req.headers.host]);
+          if (config.url) allowed.add(new URL(config.url).origin);
+          if (!allowed.has(req.headers.origin)) return json(res,403,{error:'Недопустимый источник'});
+        }
+      }
+      if (req.method==='GET' && p==='/api/market/chart') {
+        const code=url.searchParams.get('code'), days=Number(url.searchParams.get('days'));
+        return json(res,200,await priceChart(code,days,config.priceMode,config.priceKey));
+      }
+      if (req.method==='GET' && p==='/api/catalog') return json(res,200,{assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION,demo:true});
+      if (req.method==='GET' && /^\/api\/docs\/(privacy|offer)$/.test(p)) return json(res,200,{text:documentText(p.split('/').at(-1)),version:DOC_VERSION});
+      const user=auth(req,res);
+      if (req.method==='GET' && p==='/api/orders') return json(res,200,{orders:db.orders.filter(o=>o.userId===user).map(({userId,destination,requestKey,...o})=>o).reverse()});
+      if (req.method==='POST' && p==='/api/quote') {
+        const b=await body(req);
+        const rates=config.priceMode==='coingecko'?await marketRates(b.from,b.to,config.priceKey):null;
+        const q={...calculateRequestedQuote(b.from,b.to,b.amount,b.mode||'send',rates),priceSource:rates?'CoinGecko':'Демо-курс'};
+        const quoteId=id(), expires=Date.now()+60000;
+        quotes.set(quoteId,{...q,user,expires});
+        return json(res,200,{...q,quoteId,expires});
+      }
+      if (req.method==='POST' && p==='/api/orders') {
+        const b=await body(req);
+        if (typeof b.requestKey!=='string' || !/^[a-zA-Z0-9-]{12,80}$/.test(b.requestKey)) throw Error('Некорректный ключ заявки');
+        const existing=db.orders.find(o=>o.userId===user && o.requestKey===b.requestKey);
+        if (existing) return json(res,200,{id:existing.id,status:existing.status});
+        const q=quotes.get(b.quoteId);
+        if (!q || q.user!==user || q.expires<Date.now()) throw Error('Курс устарел. Обновите расчёт');
+        if (b.version!==DOC_VERSION || b.offer!==true || b.privacy!==true) throw Error('Подтвердите актуальные документы');
+        const target=getAsset(q.to);
+        validateDestination(target,b.network,b.destination);
+        if (target.kind==='crypto' && b.destinationConfirmed!==true) throw Error('Подтвердите адрес и сеть');
+        const source=getAsset(q.from);
+        if (source.kind==='crypto' && !source.networks.includes(b.sourceNetwork)) throw Error('Выберите сеть отправки');
+        const methods=['СБП','Банковский перевод','Криптокошелёк'];
+        if (!methods.includes(b.method) || (source.kind==='crypto')!==(b.method==='Криптокошелёк') ||
+            (b.method==='СБП' && q.from!=='RUB')) throw Error('Выберите способ оплаты');
+        const payouts=q.to==='RUB'?['СБП','Банковский перевод']:['Банковский перевод'];
+        if (target.kind==='fiat' && !payouts.includes(b.payout)) throw Error('Выберите способ получения');
+        if (b.memo && (typeof b.memo!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(b.memo))) throw Error('Некорректный тег');
+        const order={id:randomBytes(5).toString('hex').toUpperCase(),userId:user,requestKey:b.requestKey,
+          from:q.from,to:q.to,amount:q.amount,result:q.result,rate:q.rate,baseRate:q.baseRate,feePercent:q.feePercent,feeAmount:q.feeAmount,priceSource:q.priceSource,
+          network:target.kind==='crypto'?b.network:null,sourceNetwork:source.kind==='crypto'?b.sourceNetwork:null,
+          destination:target.kind==='crypto'?b.destination.trim():null,memo:target.kind==='crypto'?(b.memo||null):null,payout:target.kind==='fiat'?b.payout:null,method:b.method,status:'На рассмотрении',created:now(),demo:true};
+        order.events=[{status:order.status,at:order.created}];
+        consent(user,b.offer,b.privacy);
+        db.orders.push(order);
+        enqueue('Демо-заявка '+order.id+'\nПользователь: '+user+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nСеть: '+(order.network||'—')+'\nАдрес: '+(order.destination||'—')+'\nТег: '+(order.memo||'—')+'\nОтправка: '+b.method+'\nПолучение: '+(order.payout||'—'),user);
+        save(); quotes.delete(b.quoteId);
+        return json(res,201,{id:order.id,status:order.status});
+      }
+      const cancelMatch=p.match(/^\/api\/orders\/([A-F0-9]{10})\/cancel$/);
+      if (req.method==='POST' && cancelMatch) {
+        const order=db.orders.find(o=>o.id===cancelMatch[1] && o.userId===user);
+        if (!order) throw Error('Заявка не найдена');
+        if (order.status!=='На рассмотрении' && order.status!=='Уточнение данных') throw Error('Заявку уже нельзя отменить');
+        changeStatus(order,'Отменена','user');
+        enqueue('Заявка '+order.id+' отменена пользователем.',user);save();
+        return json(res,200,{id:order.id,status:order.status,events:order.events});
+      }
+      if (req.method==='POST' && p==='/api/support') {
+        const b=await body(req), msg=typeof b.message==='string'?b.message.trim():'';
+        if (msg.length<3 || msg.length>1500) throw Error('Введите сообщение от 3 до 1500 символов');
+        if (!config.token) return json(res,200,{demo:true});
+        enqueue('Обращение пользователя '+user+'\n'+msg,user);save();
+        return json(res,200,{ok:true});
+      }
+      return json(res,404,{error:'Не найдено'});
+    }
+    if (!['GET','HEAD'].includes(req.method)) return json(res,405,{error:'Метод не поддерживается'});
+    const relative=p==='/'?'index.html':decodeURIComponent(p).replace(/^\//,'');
+    const base=path.join(root,'public'), file=path.resolve(base,relative);
+    if (!file.startsWith(base+path.sep) || !existsSync(file) || !statSync(file).isFile() || !types[path.extname(file)]) {
+      return json(res,404,{error:'Не найдено'});
+    }
+    res.writeHead(200,{'Content-Type':types[path.extname(file)],'Cache-Control':relative==='index.html'?'no-cache':'public, max-age=300'});
+    res.end(req.method==='HEAD'?'':readFileSync(file));
+  } catch(e) { if (!res.headersSent) json(res,400,{error:e.message||'Ошибка запроса'}); else res.end(); }
+});
+async function telegram(method,payload={}) {
+  const response=await fetch('https://api.telegram.org/bot'+config.token+'/'+method,{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),
+    signal:AbortSignal.timeout(method==='getUpdates'?35000:12000)
+  });
+  const result=await response.json();
+  if (!result.ok) throw Error('Telegram API: '+result.description);
+  return result.result;
+}
+const appButton=()=>({inline_keyboard:[[{text:'Открыть обменник',web_app:{url:config.url}}],[{text:'Связаться с менеджером',callback_data:'manager'}]]});
+async function send(chat,text,extra={}) { return telegram('sendMessage',{chat_id:chat,text,...extra}); }
+async function handleUpdate(u) {
+  if (u.callback_query) {
+    const c=u.callback_query, uid=String(c.from.id);
+    if (c.message?.chat?.type!=='private') return;
+    if (c.data==='manager') await send(uid,'Напишите ваше сообщение менеджеру здесь. Для отмены используйте /start.');
+    if (c.data==='accept_documents:'+DOC_VERSION) {
+      consent(uid,true,true);save();
+      await send(uid,'Принятие оферты и ознакомление с политикой сохранены. Версия '+DOC_VERSION);
+    }
+    await telegram('answerCallbackQuery',{callback_query_id:c.id});
+    return;
+  }
+  const m=u.message;
+  if (!m?.text) return;
+  const uid=String(m.from.id), chat=String(m.chat.id), cmd=m.text.match(/^\/(\w+)(?:@\w+)?(?:\s|$)/)?.[1];
+  if (config.manager && chat===config.manager && cmd==='status') {
+    const [,orderId,index]=m.text.trim().split(/\s+/);
+    const order=db.orders.find(o=>o.id===orderId?.toUpperCase());
+    if (!order || !/^[0-3]$/.test(index||'')) return send(chat,'Формат /status ID НОМЕР\n'+ORDER_STATES.map((s,i)=>i+' — '+s).join('\n'));
+    try {
+      changeStatus(order,ORDER_STATES[Number(index)],'manager');
+      enqueue('Статус демо-заявки '+order.id+' — '+order.status,order.userId,order.userId);
+      save();return send(chat,'Статус '+order.id+' обновлён — '+order.status);
+    } catch(e) {return send(chat,e.message);}
+  }
+  if (chat===config.manager && m.reply_to_message) {
+    const recipient=db.routes[String(m.reply_to_message.message_id)];
+    if (recipient) await send(recipient,'Менеджер: '+m.text);
+    return;
+  }
+  if (m.chat.type!=='private') return;
+  if (cmd==='start' || cmd==='exchange') return send(chat,'Lucky Exchange\nОбмен цифровых валют. Сейчас доступен деморежим.',{reply_markup:appButton()});
+  if (cmd==='about') return send(chat,'Lucky Exchange — приложение для расчёта обмена и отправки заявки менеджеру. Реальные средства в деморежиме не принимаются.');
+  if (cmd==='privacy' || cmd==='offer') return send(chat,documentText(cmd));
+  if (cmd==='consent') return send(chat,'Прочитайте /offer и /privacy. Нажимая кнопку, вы принимаете оферту и подтверждаете ознакомление с политикой. Версия '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:'Принять и подтвердить',callback_data:'accept_documents:'+DOC_VERSION}]]}});
+  if (cmd==='orders') {
+    const orders=db.orders.filter(o=>o.userId===uid).slice(-10).reverse();
+    return send(chat,orders.length?orders.map(o=>o.id+' · '+o.amount+' '+o.from+' → '+o.result+' '+o.to+' · '+o.status).join('\n'):'У вас пока нет заявок.');
+  }
+  if (cmd==='manager') return send(chat,'Напишите ваше сообщение менеджеру здесь. Не отправляйте пароли, seed-фразы и данные карт.');
+  if (cmd) return send(chat,'Доступные команды находятся в меню бота.');
+  enqueue('Сообщение пользователя '+uid+'\n'+m.text.slice(0,1500),uid);save();
+  return send(chat,'Сообщение передано в очередь менеджеру.');
+}
+let flushing=false;
+async function flush() {
+  if (flushing) return;
+  flushing=true;
+  try {
+    for (const item of [...db.outbox]) {
+      try {
+        const msg=await send(item.chat||config.manager,item.text);
+        if (!item.chat) db.routes[String(msg.message_id)]=item.userId;
+        db.outbox=db.outbox.filter(x=>x.id!==item.id);save();
+      } catch(e) { console.error('Доставка менеджеру не удалась:',e.message.replaceAll(config.token,'[redacted]'));break; }
+    }
+  } finally {flushing=false;}
+}
+async function poll() {
+  let offset=0;
+  while (true) {
+    try {
+      const updates=await telegram('getUpdates',{offset,timeout:25,allowed_updates:['message','callback_query']});
+      for (const u of updates) {
+        try {await handleUpdate(u);} catch(e) {console.error('Ошибка обработки сообщения');}
+        offset=u.update_id+1;
+      }
+    } catch(e) {
+      console.error('Telegram polling недоступен');
+      await new Promise(r=>setTimeout(r,5000));
+    }
+  }
+}
+setInterval(()=>{
+  const t=Date.now();
+  for (const [k,v] of quotes) if(v.expires<t) quotes.delete(k);
+  for (const [k,v] of sessions) if(t-v>86400000) sessions.delete(k);
+  for (const [k,v] of rateLimits) if(t-v.start>60000) rateLimits.delete(k);
+},60000).unref();
+server.listen(config.port,config.host,()=>{
+  console.log('Lucky Exchange demo: http://'+config.host+':'+server.address().port);
+  if (config.token) {poll();setInterval(flush,3000).unref();}
+});
