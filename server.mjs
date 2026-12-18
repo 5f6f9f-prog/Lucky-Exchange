@@ -205,7 +205,12 @@ async function handleUpdate(u) {
     return;
   }
   if (m.chat.type!=='private') return;
-  if (cmd==='start' || cmd==='exchange') return send(chat,'Lucky Exchange\nОбмен цифровых валют. Сейчас доступен деморежим.',{reply_markup:appButton()});
+  if (cmd==='start' || cmd==='exchange') {
+    try {
+      await telegram('setChatMenuButton',{chat_id:m.chat.id,menu_button:{type:'web_app',text:'Зайти в мини-апп',web_app:{url:config.url}}});
+    } catch { console.error('Не удалось обновить кнопку чата'); }
+    return send(chat,'Lucky Exchange\nОбмен цифровых валют. Сейчас доступен деморежим.',{reply_markup:appButton()});
+  }
   if (cmd==='about') return send(chat,'Lucky Exchange — приложение для расчёта обмена и отправки заявки менеджеру. Реальные средства в деморежиме не принимаются.');
   if (cmd==='privacy' || cmd==='offer') return send(chat,documentText(cmd));
   if (cmd==='consent') return send(chat,'Прочитайте /offer и /privacy. Нажимая кнопку, вы принимаете оферту и подтверждаете ознакомление с политикой. Версия '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:'Принять и подтвердить',callback_data:'accept_documents:'+DOC_VERSION}]]}});
