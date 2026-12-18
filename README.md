@@ -45,3 +45,14 @@ Use a persistent volume and set DATA_DIR to its absolute mount path. Keep secret
 - legal — translated documents
 - creative — avatar, visual assets and welcome messages
 - scripts/build-preview.mjs — offline preview generator
+
+
+## Campaign artwork
+
+The exchange desk uses the Orbit hero artwork. Twelve original campaign scenes and editable copy are in creative/art and creative/poster-copy.json. Render 36 localized 1080 × 1350 JPEGs with Pillow:
+
+```bash
+python3 scripts/render-posters.py /path/to/exports
+```
+
+The Inter fonts and their OFL license are included in creative/fonts. The artwork prompts are in creative/art-prompts.json. The posters use indicative-rate language and describe manual review.

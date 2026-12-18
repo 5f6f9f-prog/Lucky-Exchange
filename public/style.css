@@ -163,3 +163,64 @@ dialog { border:1px solid var(--line); }
 .header-actions {display:flex;align-items:center;gap:9px}
 .language-select {width:auto;min-width:54px;padding:7px 8px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
 @media(max-width:350px){.header-actions .mode{display:none}}
+
+/* Orbit campaign — exchange desk */
+.exchange-hero {
+  min-height:214px;
+  padding:28px 32px;
+  background:linear-gradient(115deg,#14266d 0%,#263ac5 66%,#354bdc 100%);
+  border:1px solid #2639b9;
+  color:#fff;
+  box-shadow:0 8px 22px #2639b51c;
+}
+.hero-copy {max-width:62%;z-index:1}
+.exchange-hero .eyebrow {color:#c5ccff;letter-spacing:1.5px}
+.exchange-hero .eyebrow span {background:#c5ccff}
+.exchange-hero h1 {color:#fff;letter-spacing:-.065em;font-weight:700}
+.exchange-hero .accent {color:#b9bcff}
+.exchange-hero p {color:#e0e4ff;max-width:34em}
+.hero-art {
+  inset:0 0 0 auto;
+  width:38%;
+  background:#e9dcd4 url('/assets/hero-orbit.webp') center 50% / cover no-repeat;
+  mask-image:none;
+  border-left:1px solid #ffffff35;
+}
+.exchange-panel {
+  box-shadow:0 7px 24px #242b4c0d;
+  border-color:#e0dfe8;
+}
+.panel-title {padding-bottom:14px;border-bottom:1px solid #e7e5ec;margin-bottom:16px}
+.panel-title .micro {color:#5360a6}
+.currency-field {
+  background:linear-gradient(115deg,#eef0ff,#f8f7ff);
+  border-color:#dce0fb;
+}
+.receive-field {background:#f7f6f3;border-color:#e6e1df}
+.currency-picker {border-color:#d8daec}
+.swap-btn {box-shadow:0 3px 8px #233dcc35}
+.quote-info {
+  background:#faf9f6;
+  border:1px solid #ebe7e4;
+  border-radius:15px;
+  padding:8px 13px;
+}
+.primary:not(:disabled) {box-shadow:0 4px 10px #3049ed30}
+.aml-card {background:#f1efff;border-color:#dcd8f8}
+.aml-card .help-icon {background:#2639b9}
+.market-card {border-radius:24px}
+@media(max-width:680px) {
+  .exchange-hero {min-height:155px;padding:14px 13px;border-radius:20px}
+  .hero-copy {max-width:58%}
+  .hero-art {width:40%;background-position:50% 50%}
+  .exchange-hero h1 {font-size:clamp(25px,7.1vw,38px);line-height:1.04}
+  .exchange-hero p {font-size:12px;line-height:1.35}
+  .exchange-hero .eyebrow {font-size:8px;letter-spacing:.75px;gap:5px}
+  .exchange-hero .eyebrow span {width:11px;height:3px}
+  .panel-title {padding-bottom:10px;margin-bottom:10px}
+  .quote-info {padding:6px 10px}
+}
+@media(max-width:350px) {
+  .hero-copy {max-width:60%}
+  .exchange-hero {min-height:150px}
+}

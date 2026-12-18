@@ -11,6 +11,7 @@ const docs=Object.fromEntries(['privacy','offer'].map(t=>[t,read('legal/'+t+'.tx
   .replaceAll('{{VERSION}}',version).replaceAll('{{OPERATOR}}','[Оператор]')
   .replaceAll('{{EMAIL}}','[Email]').replaceAll('{{JURISDICTION}}','[Юрисдикция]')]));
 const art='data:image/png;base64,'+readFileSync(path.join(root,'public/assets/orbits.png')).toString('base64');
+const hero='data:image/webp;base64,'+readFileSync(path.join(root,'public/assets/hero-orbit.webp')).toString('base64');
 const mock=`
 const DOC_VERSION=${JSON.stringify(version)};
 const docs=${JSON.stringify(docs).replaceAll('<','\\u003c')};
@@ -64,6 +65,7 @@ let html=read('public/index.html')
   .replace('<script src="/i18n.js" defer></script>','')
   .replace('<script src="/app.js" defer></script>','')
   .replaceAll('/assets/orbits.png',art)
+  .replaceAll('/assets/hero-orbit.webp',hero)
   .replace('</body>',()=>'<script>'+domain+'\n'+mock+'\n/* UI bootstrap */\n'+
     read('public/i18n.js').replace("fetch('/translations.json')",
       'Promise.resolve({json:()=>Promise.resolve('+read('public/translations.json')+')})')+
