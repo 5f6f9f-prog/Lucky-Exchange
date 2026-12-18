@@ -1,21 +1,20 @@
-Политика конфиденциальности
-Версия {{VERSION}}
+Privacy policy
+Version {{VERSION}}
 
-1. Оператор
-Оператор персональных данных — {{OPERATOR}}. Юрисдикция — {{JURISDICTION}}. По вопросам обработки данных пишите на {{EMAIL}}.
+1. Controller
+Controller: {{OPERATOR}}. Jurisdiction: {{JURISDICTION}}. Contact: {{EMAIL}}.
 
-2. Какие данные обрабатываются
-При входе через Telegram сервис получает идентификатор пользователя и имя из подтверждённых данных Telegram. При создании заявки обрабатываются выбранные валюты, сумма, сеть, способ оплаты, указанный адрес получения и тег, если они необходимы. Сохраняются изменения статуса и время действий. При обращении в поддержку обрабатывается текст обращения. При принятии документов сохраняются идентификатор пользователя, версия документов и время действия.
+2. Data
+Telegram provides an authenticated user ID and name when you use the app. Requests may include currency, amount, network, method, receiving address and tag. We record status changes, timestamps, document acceptance and support messages.
 
-3. Цели и основания
-Данные используются для рассмотрения заявок, связи с пользователем, ведения истории и подтверждения принятия документов. При запуске оператор должен определить применимые правовые основания для каждой цели, включая исполнение договора и выполнение требований закона, где это применимо. Платежи в приложении не обрабатываются.
+3. Purposes
+Data is used to review requests, communicate, maintain history and record acceptance. The operator must establish the applicable legal basis for each purpose.
 
-4. Передача и хранение
-Данные могут обрабатываться Telegram и поставщиком серверной инфраструктуры, а обращения и заявки направляются уполномоченному менеджеру. До запуска оператор должен указать фактических получателей, страны обработки, условия трансграничной передачи и сроки хранения для каждой категории данных. Не отправляйте пароли, seed-фразы и полные реквизиты карт.
+4. Sharing and retention
+Telegram and the hosting provider may process data. Requests and messages are shared with authorised managers. The operator must specify recipients, processing locations, transfer safeguards and retention periods before launch. Do not send passwords, seed phrases or full card details.
 
-5. Права пользователя
-Вы можете обратиться к оператору по вопросам доступа, исправления и удаления данных, ограничения обработки и иным правам, предусмотренным применимым законодательством. Запросы рассматриваются с учётом требований закона и проверки личности. Контакт для обращения — {{EMAIL}}.
+5. Rights
+Contact {{EMAIL}} to request access, correction, deletion or other rights available under applicable law. Identity verification may be required.
 
-6. Изменения
-Новая версия публикуется в приложении. При существенных изменениях оператор уведомляет пользователя и при необходимости запрашивает новое согласие.
-
+6. Updates
+New versions are published in the app. The operator will notify users of material changes and request acknowledgement where required.

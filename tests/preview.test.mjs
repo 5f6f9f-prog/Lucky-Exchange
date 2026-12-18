@@ -6,7 +6,7 @@ import vm from 'node:vm';
 test('offline preview mock supports quotes and cancellation',async()=>{
   const html=readFileSync(new URL('../preview.html',import.meta.url),'utf8');
   const script=html.split('<script>')[1].split('</script>')[0];
-  const boundary=script.indexOf('const $=s=>');
+  const boundary=script.indexOf('/* UI bootstrap */');
   assert.ok(boundary>0);
   const memory=new Map();
   const context=vm.createContext({URL,Response,Date,Math,Number,JSON,Map,location:{href:'file:///preview.html'},

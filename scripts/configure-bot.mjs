@@ -1,7 +1,7 @@
-import { config, validateConfig } from '../config.mjs';
-import { COMMANDS } from '../domain.mjs';
+import {config,validateConfig} from '../config.mjs';
+import {languages,botCopy,commandsFor} from '../locale.mjs';
 validateConfig();
-if (!config.token) throw Error('Укажите BOT_TOKEN в .env');
+if (!config.token) throw Error('Set BOT_TOKEN');
 async function call(method,data) {
   const res=await fetch('https://api.telegram.org/bot'+config.token+'/'+method,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(15000)
@@ -10,9 +10,11 @@ async function call(method,data) {
   if (!result.ok) throw Error(method+': '+result.description);
 }
 await call('setMyName',{name:'Lucky Exchange'});
-await call('setMyDescription',{description:'Lucky Exchange — расчёт обмена цифровых валют и заявка менеджеру. Откройте мини-приложение, выберите валюты и проверьте условия.'});
-await call('setMyShortDescription',{short_description:'Lucky Exchange · Обмен цифровых валют'});
-await call('setMyCommands',{commands:COMMANDS});
-await call('setChatMenuButton',{menu_button:{type:'web_app',text:'Зайти в мини-апп',web_app:{url:config.url}}});
-console.log('Название, описание, команды и кнопка меню настроены. Аватар загрузите через BotFather.');
-
+for (const lang of ['',...languages]) {
+  const copy=botCopy[lang||'en'], language_code=lang?{language_code:lang}:{};
+  await call('setMyDescription',{description:copy.description,...language_code});
+  await call('setMyShortDescription',{short_description:copy.short,...language_code});
+  await call('setMyCommands',{commands:commandsFor(lang||'en'),...language_code});
+}
+await call('setChatMenuButton',{menu_button:{type:'web_app',text:botCopy.en.menu,web_app:{url:config.url}}});
+console.log('Telegram descriptions, commands and menu configured for EN, DE and FR.');

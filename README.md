@@ -1,90 +1,47 @@
-# Lucky Exchange 2.0
+# Lucky Exchange
 
-Telegram-бот и мини-приложение для расчёта обмена и передачи заявок менеджеру. Светлая палитра, кобальтовые акценты и орбитальный знак сохранены.
+Telegram bot and responsive mini app for currency estimates and requests to a manager. English, German and French are available in the interface and bot. The app defaults to EUR → USDT.
 
-## Быстрый просмотр
+## Run
 
-Сначала выполните `node scripts/build-preview.mjs`, затем откройте `preview.html` в браузере. Это автономное интерактивное превью с фиксированными курсами. Оно хранит тестовые заявки в браузере и не подключается к Telegram.
-
-Для запуска серверной версии нужен Node.js 22 или новее.
+Node.js 22 or newer is required.
 
 ```bash
 cp .env.example .env
 npm start
-```
-
-Откройте http://127.0.0.1:3000. Устанавливать пакеты не требуется.
-
-```bash
 npm test
 ```
 
-## Возможности
+The app listens on the configured HOST and PORT. For Telegram, set BOT_TOKEN, MANAGER_CHAT_ID and the HTTPS MINI_APP_URL. A private manager must start the bot first. A group manager must be a group administrator to change request and AML statuses.
 
-- Адаптивная панель с мобильной навигацией и нижними окнами
-- Поиск по 14 криптовалютам и 5 фиатным валютам, фильтры и избранное
-- Расчёт по сумме отправки или получения, смена направления
-- Комиссия, источник курса и таймер действия расчёта
-- Рыночный обзор с переключением валют и периода 24 часа / 7 дней
-- Проверка заявки перед отправкой, выбор сети, способа оплаты и получения, поле Memo / Tag
-- Подтверждение адреса и сети, принятие оферты и ознакомление с политикой
-- История с поиском, фильтрами, статусами, временной шкалой и отменой
-- Связь с менеджером, раздел о сервисе и документы
-- Серверная проверка данных Telegram, защита от повторной отправки и проверка переходов статусов
+```bash
+npm run configure
+```
 
-## Курсы
+The configuration script updates Telegram descriptions, commands and the menu button in English, German and French. Railway runs it as a pre-deploy command. Use /language to change the bot language. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
 
-По умолчанию PRICE_MODE=static использует фиксированные примеры. Графики в этом режиме синтетические и помечены как модельные.
+## Requests and AML
 
-Для справочных рыночных цен и истории установите PRICE_MODE=coingecko. При необходимости укажите COINGECKO_DEMO_KEY. При недоступности или устаревании данных сервер покажет ошибку. Комиссия прототипа составляет 0,5%. Курс является справочным и не гарантирует исполнение.
+A user selects a pair, reviews the estimate, network and address, and accepts the terms and acknowledges the privacy policy. The manager receives a request. The initial AML state is pending. In the manager chat use /aml ID review, followed by /aml ID approved or /aml ID rejected after the actual review. The processed status requires AML approval. The audit history records the actor and time.
 
-Документация https://docs.coingecko.com/reference/simple-price и https://docs.coingecko.com/reference/coins-id-market-chart
+The app does not perform automated identity, sanctions, transaction or blockchain screening. Do not collect identity documents, seed phrases or card details in Telegram chat. Establish a secure review process, access controls, retention rules and an appropriate legal basis before operating an exchange.
 
-## Telegram
+## Rates and payments
 
-1. Создайте бота в @BotFather и запишите BOT_TOKEN в .env.
-2. Разместите сервер на HTTPS и укажите полный адрес в MINI_APP_URL.
-3. Укажите MANAGER_CHAT_ID. Для личного чата менеджер должен открыть бота и нажать Start. В группе все участники с доступом к сообщениям смогут видеть заявки и отвечать.
-4. Заполните OPERATOR_NAME, OPERATOR_EMAIL и OPERATOR_JURISDICTION. Проверьте документы с юристом.
-5. Выполните `npm run configure`. Скрипт задаёт название, описание, команды и кнопку меню бота.
-6. Загрузите creative/avatar.png через /setuserpic в @BotFather.
-7. Запустите `npm start`.
+PRICE_MODE=static uses fixed illustrative rates and model charts. PRICE_MODE=coingecko requests market data; COINGECKO_DEMO_KEY may be set if required by the provider. Rates are indicative and require manager confirmation. The app does not accept payments, hold funds or execute transfers.
 
-Менеджер отвечает пользователю через функцию «Ответить» на сообщение заявки или обращения от бота. Для изменения статуса в чате менеджера используется `/status ID НОМЕР`. Номера соответствуют статусам
+## Documents and deployment
 
-- 0 — На рассмотрении
-- 1 — Уточнение данных
-- 2 — Обработана
-- 3 — Отменена
+The translated terms and privacy texts are templates. Set OPERATOR_NAME, OPERATOR_EMAIL and OPERATOR_JURISDICTION and have qualified counsel review them for the countries served. Update DOC_VERSION when changing the documents.
 
-Допустимые переходы проверяются сервером. Пользователь получает уведомление в Telegram. Очередь сообщений сохраняется на диске и повторяется при ошибках доставки.
+Use a persistent volume and set DATA_DIR to its absolute mount path. Keep secrets in Railway variables. JSON storage supports one process only. Production operation needs a transactional database, backups, monitoring, security review and an appropriate compliance programme.
 
-Используется long polling. Не запускайте несколько экземпляров с одним токеном. Если ранее был установлен webhook, удалите его перед запуском polling.
+## Files
 
-Документация https://core.telegram.org/bots/webapps и https://core.telegram.org/bots/api
-
-## Размещение
-
-Установите HOST=0.0.0.0 и PORT из настроек хостинга. Настройте HTTPS-прокси. Подключите постоянный диск и задайте DATA_DIR с абсолютным путём. Секреты передавайте через переменные окружения. Dockerfile включён. Файл .env и данные не должны попадать в Git.
-
-## Ограничения
-
-Это прототип подачи заявок. Реальные платежи, хранение средств, отправка транзакций, проверка блокчейна и KYC/AML не реализованы. Проверка адреса ограничена форматом и длиной. Для реального обмена нужны интеграция с поставщиком ликвидности, проверка сетей и адресов, процедуры идентификации, защита данных и аудит безопасности.
-
-Документы в legal — черновики. Уточните юрисдикцию, правовые основания, сроки хранения, получателей данных, возвраты и порядок разрешения споров. При изменении документов обновите DOC_VERSION в domain.mjs.
-
-JSON-хранилище рассчитано на один процесс и небольшой объём данных. Для эксплуатации нужны транзакционная БД, резервное копирование, контроль доступа, сроки удаления данных и мониторинг. Не вводите реальные seed-фразы, пароли и данные карт.
-
-## Файлы
-
-- public — интерфейс
-- server.mjs — HTTP API и Telegram-бот
-- domain.mjs — каталог, расчёты, статусы и проверка Telegram
-- prices.mjs — курсы и история рынка
-- legal — документы
-- creative — аватар и 10 рекламных макетов
-- scripts — настройка бота и генераторы
-- tests — автоматические тесты
-
-После изменения интерфейса пересоберите автономный просмотр командой `node scripts/build-preview.mjs`. Для повторной генерации рекламных макетов нужны Python и Pillow.
-
+- public — interface and translations
+- server.mjs — API and Telegram bot
+- domain.mjs — estimates, request transitions and AML review state
+- locale.mjs — bot localization
+- legal — translated documents
+- creative — avatar, visual assets and welcome messages
+- scripts/build-preview.mjs — offline preview generator

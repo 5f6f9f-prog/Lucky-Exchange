@@ -61,9 +61,13 @@ window.fetch=async function(url,opts={}) {
 `;
 let html=read('public/index.html')
   .replace('<link rel="stylesheet" href="/style.css">',()=>'<style>'+read('public/style.css')+'</style>')
+  .replace('<script src="/i18n.js" defer></script>','')
   .replace('<script src="/app.js" defer></script>','')
   .replaceAll('/assets/orbits.png',art)
-  .replace('</body>',()=>'<script>'+domain+'\n'+mock+'\n'+read('public/app.js')+'</script>\n</body>');
+  .replace('</body>',()=>'<script>'+domain+'\n'+mock+'\n/* UI bootstrap */\n'+
+    read('public/i18n.js').replace("fetch('/translations.json')",
+      'Promise.resolve({json:()=>Promise.resolve('+read('public/translations.json')+')})')+
+    '\n'+read('public/app.js')+'</script>\n</body>');
 writeFileSync(path.join(root,'preview.html'),html);
 console.log('Создан preview.html');
 

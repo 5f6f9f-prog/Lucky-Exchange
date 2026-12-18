@@ -2,19 +2,26 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const icon=name=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8}).format(n);
+const fmt=n=>new Intl.NumberFormat(window.LuckyLocale?.language||'en',{maximumFractionDigits:8}).format(n);
 const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?4:2}).format(n);
-const date=n=>new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short'}).format(new Date(n));
+const date=n=>new Intl.DateTimeFormat(window.LuckyLocale?.language||'en',{dateStyle:'short',timeStyle:'short'}).format(new Date(n));
 const names={exchange:'Обмен',orders:'Мои заявки',about:'О сервисе',support:'Поддержка'};
 const modal=$('#modal'), mb=$('#modalBody');
 let tg=null, quoteTimer, quoteSeq=0, chartSeq=0, currentPage='exchange', modalKind='';
-const state={assets:[],from:'RUB',to:'USDT',quote:null,version:'',busy:false,mode:'send',review:null,market:'BTC',days:1,orders:[],filter:'Все'};
+const state={assets:[],from:'EUR',to:'USDT',quote:null,version:'',busy:false,mode:'send',review:null,market:'BTC',days:1,orders:[],filter:'Все'};
 let favorites=[];
 try {favorites=JSON.parse(localStorage.getItem('lucky-favorites')||'[]');if(!Array.isArray(favorites)) favorites=[];} catch {}
 const asset=code=>state.assets.find(a=>a.code===code);
-const parseValue=el=>Number(el.value.replace(/[\s\u00a0\u202f]/g,'').replace(',','.'));
+const parseValue=el=>{
+  let value=el.value.replace(/[\s\u00a0\u202f]/g,'');
+  const lang=window.LuckyLocale?.language||'en';
+  const parts=new Intl.NumberFormat(lang).formatToParts(12345.6);
+  const group=parts.find(p=>p.type==='group')?.value, decimal=parts.find(p=>p.type==='decimal')?.value||'.';
+  if(group && value.includes(group) && !(group===',' && /^\d+,\d{1,2}$/.test(value))) value=value.split(group).join('');
+  return Number(value.replace(decimal,'.').replace(',','.'));
+};
 async function api(path,data) {
-  const headers={};
+  const headers={'X-Lucky-Language':window.LuckyLocale?.language||'en'};
   if(data!==undefined) headers['Content-Type']='application/json';
   if(tg?.initData) headers['X-Telegram-Init-Data']=tg.initData;
   let res;
@@ -63,7 +70,7 @@ function renderDirection() {
   const quick=$('#quick');quick.replaceChildren();
   for(const n of amounts) {
     const b=document.createElement('button');b.textContent=fmt(n)+' '+a.code;
-    b.onclick=()=>{state.mode='send';$('#amount').value=String(n).replace('.',',');calculate();};quick.append(b);
+    b.onclick=()=>{state.mode='send';$('#amount').value=new Intl.NumberFormat(window.LuckyLocale?.language||'en',{useGrouping:false,maximumFractionDigits:8}).format(n);calculate();};quick.append(b);
   }
 }
 function picker(side) {
@@ -81,7 +88,7 @@ function picker(side) {
     const other=asset(side==='from'?state.to:state.from);
     const q=search.value.trim().toLowerCase();
     const items=state.assets.filter(a=>a.code!==other.code && !(a.kind==='fiat'&&other.kind==='fiat') &&
-      (a.code+' '+a.name).toLowerCase().includes(q) &&
+      (a.code+' '+a.name+' '+(window.LuckyLocale?.translate(a.name)||'')).toLowerCase().includes(q) &&
       (filter==='Все'||(filter==='Избранное'&&favorites.includes(a.code))||(filter==='Крипто'&&a.kind==='crypto')||(filter==='Фиат'&&a.kind==='fiat')));
     for(const a of items) {
       const row=document.createElement('div');row.className='asset-row';
@@ -105,7 +112,7 @@ $('#fromButton').onclick=()=>picker('from');
 $('#toButton').onclick=()=>picker('to');
 $('#swap').onclick=()=>{
   [state.from,state.to]=[state.to,state.from];
-  if(state.quote) $('#amount').value=String(state.quote.result).replace('.',',');
+  if(state.quote) $('#amount').value=new Intl.NumberFormat(window.LuckyLocale?.language||'en',{useGrouping:false,maximumFractionDigits:8}).format(state.quote.result);
   state.mode='send';renderDirection();calculate();
 };
 function setMessage(text,kind='') {
@@ -114,7 +121,7 @@ function setMessage(text,kind='') {
 function updateTTL() {
   const q=state.quote;
   const left=q?Math.max(0,Math.ceil((q.expires-Date.now())/1000)):0;
-  $('#ttl').textContent=left?left+' с':'Обновить';
+  $('#ttl').textContent=left?left+'s':'Обновить';
   $('#review').disabled=!left||state.busy;
   if(q&&!left) setMessage('Расчёт устарел. Обновите курс.');
 }
@@ -168,7 +175,7 @@ async function loadChart() {
     if(seq!==chartSeq) return;
     const first=data.points[0][1], last=data.points.at(-1)[1], change=(last/first-1)*100;
     $('#marketPrice').textContent=usd(last);
-    $('#marketChange').textContent=(change>=0?'+':'')+change.toFixed(2)+'% за '+(state.days===1?'24ч':'7д');
+    $('#marketChange').textContent=(change>=0?'+':'')+change.toFixed(2)+'% / '+(state.days===1?'24h':'7d');
     $('#chartSource').textContent=data.source;drawChart(data.points);
   } catch(e) {if(seq===chartSeq) $('#marketChange').textContent=e.message;}
 }
@@ -261,6 +268,11 @@ async function showDoc(type,back=false) {
     }
   } catch(e) {mb.textContent=e.message;}
 }
+function amlText(status) {
+  const labels={pending:['Pending','Ausstehend','En attente'],review:['In review','In Prüfung','En cours d’examen'],
+    approved:['Approved','Freigegeben','Approuvé'],rejected:['Not approved','Nicht freigegeben','Non approuvé']};
+  return window.LuckyLocale?.pick(...(labels[status]||labels.pending))||'Pending';
+}
 function statusClass(s) {return s==='Обработана'?'done':s==='Отменена'?'cancelled':'';}
 function statusBadge(s) {return '<span class="status '+statusClass(s)+'">'+esc(s)+'</span>';}
 async function loadOrders(openId=null) {
@@ -310,6 +322,7 @@ function orderDetails(o) {
     <div class="quote-line"><span>Отдаёте</span><strong>${esc(fmt(o.amount)+' '+o.from)}</strong></div>
     <div class="quote-line"><span>Получаете</span><strong>${esc(fmt(o.result)+' '+o.to)}</strong></div>
     <div class="quote-line"><span>Статус</span>${statusBadge(o.status)}</div>
+    <div class="quote-line"><span>AML</span><strong>${esc(amlText(o.amlStatus))}</strong></div>
     ${o.network?`<div class="quote-line"><span>Сеть</span><strong>${esc(o.network)}</strong></div>`:''}
     <div class="quote-line"><span>Отправка</span><strong>${esc(o.method)}</strong></div>
   </div>
@@ -353,5 +366,5 @@ async function init() {
     renderDirection();renderMarketTabs();loadChart();
   } catch(e){setMessage(e.message,'error');}
 }
-init();
+Promise.resolve(window.luckyLocaleReady).then(init);
 

@@ -12,9 +12,9 @@ export const config={
   priceMode:process.env.PRICE_MODE||'static', priceKey:process.env.COINGECKO_DEMO_KEY||'',
   demo:process.env.DEMO_MODE!=='false', token:process.env.BOT_TOKEN||'',
   url:process.env.MINI_APP_URL||'', manager:process.env.MANAGER_CHAT_ID||'',
-  operator:process.env.OPERATOR_NAME||'[Укажите наименование оператора]',
-  email:process.env.OPERATOR_EMAIL||'[Укажите email оператора]',
-  jurisdiction:process.env.OPERATOR_JURISDICTION||'[Укажите юрисдикцию]'
+  operator:process.env.OPERATOR_NAME||'[Operator name required]',
+  email:process.env.OPERATOR_EMAIL||'[Operator email required]',
+  jurisdiction:process.env.OPERATOR_JURISDICTION||'[Jurisdiction required]'
 };
 export function validateConfig() {
   if (!['static','coingecko'].includes(config.priceMode)) throw Error('Неизвестный PRICE_MODE');

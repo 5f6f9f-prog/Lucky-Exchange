@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { ASSETS, calculateQuote, calculateRequestedQuote, verifyTelegram, canTransition, changeStatus } from '../domain.mjs';
+import { ASSETS, calculateQuote, calculateRequestedQuote, verifyTelegram, canTransition, changeStatus, setAmlStatus } from '../domain.mjs';
 
 test('catalog has unique codes and networks for crypto',()=>{
   assert.equal(new Set(ASSETS.map(a=>a.code)).size,ASSETS.length);
@@ -43,4 +43,15 @@ test('order transitions stop at terminal states',()=>{
   changeStatus(order,'Отменена','user');
   assert.equal(order.events.length,3);
   assert.throws(()=>changeStatus(order,'Обработана','manager'));
+});
+
+test('manual AML review is required before processing',()=>{
+  const order={status:'На рассмотрении',amlStatus:'pending'};
+  assert.throws(()=>changeStatus(order,'Обработана','manager'));
+  assert.throws(()=>setAmlStatus(order,'approved','manager'));
+  setAmlStatus(order,'review','manager');
+  setAmlStatus(order,'approved','manager');
+  assert.equal(order.amlHistory.length,2);
+  changeStatus(order,'Обработана','manager');
+  assert.throws(()=>setAmlStatus(order,'review','manager'));
 });

@@ -1,0 +1,832 @@
+{
+  "Вы отдаёте": [
+    "You send",
+    "Sie senden",
+    "Vous envoyez"
+  ],
+  "Вы получаете": [
+    "You receive",
+    "Sie erhalten",
+    "Vous recevez"
+  ],
+  "Выберите направление и рассчитайте сумму.": [
+    "Choose a pair and calculate your amount.",
+    "Wählen Sie ein Währungspaar und berechnen Sie den Betrag.",
+    "Choisissez une paire et calculez le montant."
+  ],
+  "Заявки менеджеру": [
+    "Requests to a manager",
+    "Anfragen an das Team",
+    "Demandes au conseiller"
+  ],
+  "Заявка не переводит средства. Не отправляйте seed-фразы и данные карт.": [
+    "A request does not transfer funds. Never share seed phrases or card details.",
+    "Eine Anfrage überträgt kein Geld. Teilen Sie keine Seed-Phrasen oder Kartendaten.",
+    "Une demande ne transfère pas de fonds. Ne partagez jamais de phrase de récupération ni de données de carte."
+  ],
+  "Курс и условия операции подтверждает менеджер. Платежи в приложении не принимаются.": [
+    "A manager confirms the rate and terms. The app does not accept payments.",
+    "Das Team bestätigt Kurs und Bedingungen. Die App nimmt keine Zahlungen an.",
+    "Un conseiller confirme le taux et les conditions. L’application n’accepte aucun paiement."
+  ],
+  "Калькулятор цифровых валют и заявки менеджеру. Выберите направление, проверьте условия и отправьте заявку на рассмотрение.": [
+    "Calculate a currency exchange and send a request to a manager for review.",
+    "Berechnen Sie einen Währungsumtausch und senden Sie eine Anfrage zur Prüfung.",
+    "Calculez un échange de devises et envoyez une demande pour examen."
+  ],
+  "Задайте вопрос по направлению или заявке.": [
+    "Ask about a currency pair or a request.",
+    "Fragen Sie zu einem Währungspaar oder einer Anfrage.",
+    "Posez une question sur une paire ou une demande."
+  ],
+  "История и статусы ваших заявок.": [
+    "Your requests and their status.",
+    "Ihre Anfragen und deren Status.",
+    "Vos demandes et leur statut."
+  ],
+  "Информация о приложении и документах.": [
+    "About the app and its documents.",
+    "Informationen zur App und den Dokumenten.",
+    "Informations sur l’application et ses documents."
+  ],
+  "Напишите менеджеру по заявке или направлению обмена.": [
+    "Ask a manager about a request or currency pair.",
+    "Fragen Sie das Team zu einer Anfrage oder einem Währungspaar.",
+    "Contactez un conseiller au sujet d’une demande ou d’une paire."
+  ],
+  "Не указывайте пароли, seed-фразы и полные данные карт.": [
+    "Do not share passwords, seed phrases or full card details.",
+    "Teilen Sie keine Passwörter, Seed-Phrasen oder vollständigen Kartendaten.",
+    "Ne partagez pas de mots de passe, de phrases de récupération ni de données de carte complètes."
+  ],
+  "Введите сумму для расчёта.": [
+    "Enter an amount to calculate.",
+    "Geben Sie einen Betrag ein.",
+    "Saisissez un montant pour calculer."
+  ],
+  "Можно изменить сумму получения": [
+    "You can edit the amount received",
+    "Sie können den Empfangsbetrag ändern",
+    "Vous pouvez modifier le montant reçu"
+  ],
+  "Выберите доступное направление": [
+    "Choose an available currency pair",
+    "Wählen Sie ein verfügbares Währungspaar",
+    "Choisissez une paire disponible"
+  ],
+  "Введите корректную сумму": [
+    "Enter a valid amount",
+    "Geben Sie einen gültigen Betrag ein",
+    "Saisissez un montant valide"
+  ],
+  "Слишком много знаков после запятой": [
+    "Too many decimal places",
+    "Zu viele Nachkommastellen",
+    "Trop de décimales"
+  ],
+  "Курс недоступен": [
+    "Rate unavailable",
+    "Kurs nicht verfügbar",
+    "Taux indisponible"
+  ],
+  "Сумма должна быть от 10 до 10 000 USD в эквиваленте": [
+    "Amount must be between USD 10 and 10,000 equivalent",
+    "Der Betrag muss umgerechnet zwischen 10 und 10.000 USD liegen",
+    "Le montant doit être compris entre 10 et 10 000 USD équivalents"
+  ],
+  "Слишком маленькая сумма": [
+    "Amount too small",
+    "Betrag zu klein",
+    "Montant trop faible"
+  ],
+  "Нет соединения с сервером": [
+    "Cannot connect to the server",
+    "Keine Verbindung zum Server",
+    "Connexion au serveur impossible"
+  ],
+  "Ошибка ответа сервера": [
+    "Invalid server response",
+    "Ungültige Serverantwort",
+    "Réponse du serveur invalide"
+  ],
+  "Ошибка запроса": [
+    "Request failed",
+    "Anfrage fehlgeschlagen",
+    "Échec de la requête"
+  ],
+  "Выбрать валюту": [
+    "Select currency",
+    "Währung auswählen",
+    "Choisir une devise"
+  ],
+  "Выберите валюту": [
+    "Choose a currency",
+    "Wählen Sie eine Währung",
+    "Choisissez une devise"
+  ],
+  "Название или тикер": [
+    "Name or ticker",
+    "Name oder Kürzel",
+    "Nom ou symbole"
+  ],
+  "Поиск валюты": [
+    "Search currencies",
+    "Währungen suchen",
+    "Rechercher une devise"
+  ],
+  "Валюты не найдены.": [
+    "No currencies found.",
+    "Keine Währungen gefunden.",
+    "Aucune devise trouvée."
+  ],
+  "Избранное": [
+    "Favorites",
+    "Favoriten",
+    "Favoris"
+  ],
+  "Все": [
+    "All",
+    "Alle",
+    "Tout"
+  ],
+  "Крипто": [
+    "Crypto",
+    "Krypto",
+    "Crypto"
+  ],
+  "Фиат": [
+    "Fiat",
+    "Fiat",
+    "Fiat"
+  ],
+  "Расчёт устарел. Обновите курс.": [
+    "Quote expired. Refresh the rate.",
+    "Kurs abgelaufen. Aktualisieren Sie ihn.",
+    "Devis expiré. Actualisez le taux."
+  ],
+  "Рассчитываем курс…": [
+    "Calculating rate…",
+    "Kurs wird berechnet…",
+    "Calcul du taux…"
+  ],
+  "Источник:": [
+    "Source:",
+    "Quelle:",
+    "Source :"
+  ],
+  "Условия уточняет менеджер.": [
+    "A manager confirms the terms.",
+    "Das Team bestätigt die Bedingungen.",
+    "Un conseiller confirme les conditions."
+  ],
+  "Обновите расчёт.": [
+    "Refresh the quote.",
+    "Aktualisieren Sie die Berechnung.",
+    "Actualisez le devis."
+  ],
+  "Проверка заявки": [
+    "Review request",
+    "Anfrage prüfen",
+    "Vérifier la demande"
+  ],
+  "Отдаёте": [
+    "You send",
+    "Sie senden",
+    "Vous envoyez"
+  ],
+  "Получаете": [
+    "You receive",
+    "Sie erhalten",
+    "Vous recevez"
+  ],
+  "Сеть отправки": [
+    "Sending network",
+    "Sendenetzwerk",
+    "Réseau d’envoi"
+  ],
+  "Сеть получения": [
+    "Receiving network",
+    "Empfangsnetzwerk",
+    "Réseau de réception"
+  ],
+  "Способ отправки": [
+    "Sending method",
+    "Sendemethode",
+    "Mode d’envoi"
+  ],
+  "Способ получения": [
+    "Receiving method",
+    "Empfangsmethode",
+    "Mode de réception"
+  ],
+  "Адрес получения": [
+    "Receiving address",
+    "Empfangsadresse",
+    "Adresse de réception"
+  ],
+  "Адрес кошелька": [
+    "Wallet address",
+    "Wallet-Adresse",
+    "Adresse du portefeuille"
+  ],
+  "Memo / Tag при необходимости": [
+    "Memo / Tag if required",
+    "Memo / Tag falls erforderlich",
+    "Memo / Tag si nécessaire"
+  ],
+  "Необязательно": [
+    "Optional",
+    "Optional",
+    "Facultatif"
+  ],
+  "Проверьте сеть, адрес и тег у получателя.": [
+    "Check the network, address and tag with the recipient.",
+    "Prüfen Sie Netzwerk, Adresse und Tag beim Empfänger.",
+    "Vérifiez le réseau, l’adresse et le tag auprès du destinataire."
+  ],
+  "Адрес и сеть проверены": [
+    "I checked the address and network",
+    "Ich habe Adresse und Netzwerk geprüft",
+    "J’ai vérifié l’adresse et le réseau"
+  ],
+  "Реквизиты согласуйте с менеджером.": [
+    "Confirm bank details with a manager.",
+    "Stimmen Sie die Bankdaten mit dem Team ab.",
+    "Confirmez les coordonnées avec un conseiller."
+  ],
+  "Принимаю": [
+    "I accept the",
+    "Ich akzeptiere das",
+    "J’accepte les"
+  ],
+  "договор оферты": [
+    "terms of service",
+    "Vertragsbedingungen",
+    "conditions de service"
+  ],
+  "Подтверждаю ознакомление с": [
+    "I acknowledge the",
+    "Ich bestätige die Kenntnisnahme der",
+    "Je reconnais avoir lu la"
+  ],
+  "политикой конфиденциальности": [
+    "privacy policy",
+    "Datenschutzerklärung",
+    "politique de confidentialité"
+  ],
+  "Отправить заявку": [
+    "Submit request",
+    "Anfrage senden",
+    "Envoyer la demande"
+  ],
+  "Отправляем…": [
+    "Sending…",
+    "Wird gesendet…",
+    "Envoi…"
+  ],
+  "создана.": [
+    "created.",
+    "erstellt.",
+    "créée."
+  ],
+  "Заявка": [
+    "Request",
+    "Anfrage",
+    "Demande"
+  ],
+  "Расчёт устарел.": [
+    "Quote expired.",
+    "Berechnung abgelaufen.",
+    "Devis expiré."
+  ],
+  "Обновить курс": [
+    "Refresh rate",
+    "Kurs aktualisieren",
+    "Actualiser le taux"
+  ],
+  "Политика конфиденциальности": [
+    "Privacy policy",
+    "Datenschutzerklärung",
+    "Politique de confidentialité"
+  ],
+  "Договор оферты": [
+    "Terms of service",
+    "Vertragsbedingungen",
+    "Conditions de service"
+  ],
+  "Загрузка…": [
+    "Loading…",
+    "Wird geladen…",
+    "Chargement…"
+  ],
+  "Вернуться к заявке": [
+    "Back to request",
+    "Zurück zur Anfrage",
+    "Retour à la demande"
+  ],
+  "В работе": [
+    "In progress",
+    "In Bearbeitung",
+    "En cours"
+  ],
+  "Обработаны": [
+    "Processed",
+    "Bearbeitet",
+    "Traitées"
+  ],
+  "Отменены": [
+    "Cancelled",
+    "Storniert",
+    "Annulées"
+  ],
+  "На рассмотрении": [
+    "Under review",
+    "In Prüfung",
+    "En examen"
+  ],
+  "Уточнение данных": [
+    "More information needed",
+    "Weitere Angaben nötig",
+    "Informations requises"
+  ],
+  "Обработана": [
+    "Processed",
+    "Bearbeitet",
+    "Traitée"
+  ],
+  "Отменена": [
+    "Cancelled",
+    "Storniert",
+    "Annulée"
+  ],
+  "Заявок в этой категории пока нет.": [
+    "No requests in this category yet.",
+    "Noch keine Anfragen in dieser Kategorie.",
+    "Aucune demande dans cette catégorie."
+  ],
+  "Перейти к обмену": [
+    "Go to exchange",
+    "Zum Umtausch",
+    "Aller à l’échange"
+  ],
+  "Статус": [
+    "Status",
+    "Status",
+    "Statut"
+  ],
+  "Сеть": [
+    "Network",
+    "Netzwerk",
+    "Réseau"
+  ],
+  "Отправка": [
+    "Sending",
+    "Versand",
+    "Envoi"
+  ],
+  "Отменить заявку?": [
+    "Cancel request?",
+    "Anfrage stornieren?",
+    "Annuler la demande ?"
+  ],
+  "будет отменена.": [
+    "will be cancelled.",
+    "wird storniert.",
+    "sera annulée."
+  ],
+  "Отменить заявку": [
+    "Cancel request",
+    "Anfrage stornieren",
+    "Annuler la demande"
+  ],
+  "Назад": [
+    "Back",
+    "Zurück",
+    "Retour"
+  ],
+  "Отменить": [
+    "Cancel",
+    "Stornieren",
+    "Annuler"
+  ],
+  "Вопрос по заявке": [
+    "Question about request",
+    "Frage zur Anfrage",
+    "Question sur la demande"
+  ],
+  "Обращение поставлено в очередь менеджеру.": [
+    "Your message is queued for a manager.",
+    "Ihre Nachricht wurde zur Weiterleitung vorgemerkt.",
+    "Votre message est en attente d’envoi au conseiller."
+  ],
+  "Поддержка сейчас недоступна.": [
+    "Support is currently unavailable.",
+    "Der Support ist derzeit nicht verfügbar.",
+    "Le support est indisponible pour le moment."
+  ],
+  "Обновить": [
+    "Refresh",
+    "Aktualisieren",
+    "Actualiser"
+  ],
+  "Комиссия": [
+    "Fee",
+    "Gebühr",
+    "Frais"
+  ],
+  "Курс обмена": [
+    "Exchange rate",
+    "Wechselkurs",
+    "Taux de change"
+  ],
+  "Расчёт действителен": [
+    "Quote valid for",
+    "Kurs gültig für",
+    "Devis valable"
+  ],
+  "Направление обмена": [
+    "Exchange pair",
+    "Währungspaar",
+    "Paire d’échange"
+  ],
+  "Обмен валют": [
+    "Currency exchange",
+    "Währungsumtausch",
+    "Échange de devises"
+  ],
+  "Обзор рынка": [
+    "Market overview",
+    "Marktübersicht",
+    "Aperçu du marché"
+  ],
+  "Обмен": [
+    "Exchange",
+    "Umtausch",
+    "Échange"
+  ],
+  "Мои заявки": [
+    "My requests",
+    "Meine Anfragen",
+    "Mes demandes"
+  ],
+  "О сервисе": [
+    "About",
+    "Über uns",
+    "À propos"
+  ],
+  "О нас": [
+    "About us",
+    "Über uns",
+    "À propos"
+  ],
+  "Поддержка": [
+    "Support",
+    "Support",
+    "Assistance"
+  ],
+  "Помощь": [
+    "Help",
+    "Hilfe",
+    "Aide"
+  ],
+  "Заявки": [
+    "Requests",
+    "Anfragen",
+    "Demandes"
+  ],
+  "Нужна помощь?": [
+    "Need help?",
+    "Brauchen Sie Hilfe?",
+    "Besoin d’aide ?"
+  ],
+  "Связаться с менеджером": [
+    "Contact a manager",
+    "Team kontaktieren",
+    "Contacter un conseiller"
+  ],
+  "Документы": [
+    "Documents",
+    "Dokumente",
+    "Documents"
+  ],
+  "Новое обращение": [
+    "New message",
+    "Neue Nachricht",
+    "Nouveau message"
+  ],
+  "Сообщение": [
+    "Message",
+    "Nachricht",
+    "Message"
+  ],
+  "Опишите ваш вопрос": [
+    "Describe your question",
+    "Beschreiben Sie Ihre Frage",
+    "Décrivez votre question"
+  ],
+  "Отправить": [
+    "Send",
+    "Senden",
+    "Envoyer"
+  ],
+  "Проверить заявку": [
+    "Review request",
+    "Anfrage prüfen",
+    "Vérifier la demande"
+  ],
+  "Закрыть": [
+    "Close",
+    "Schließen",
+    "Fermer"
+  ],
+  "Поменять валюты": [
+    "Swap currencies",
+    "Währungen tauschen",
+    "Inverser les devises"
+  ],
+  "Сумма отправки": [
+    "Amount sent",
+    "Sendebetrag",
+    "Montant envoyé"
+  ],
+  "Желаемая сумма получения": [
+    "Desired amount received",
+    "Gewünschter Empfangsbetrag",
+    "Montant souhaité à recevoir"
+  ],
+  "Поиск заявок": [
+    "Search requests",
+    "Anfragen suchen",
+    "Rechercher des demandes"
+  ],
+  "Поиск по номеру или валюте": [
+    "Search by ID or currency",
+    "Nach ID oder Währung suchen",
+    "Rechercher par numéro ou devise"
+  ],
+  "Обновить заявки": [
+    "Refresh requests",
+    "Anfragen aktualisieren",
+    "Actualiser les demandes"
+  ],
+  "Навигация": [
+    "Navigation",
+    "Navigation",
+    "Navigation"
+  ],
+  "Мобильная навигация": [
+    "Mobile navigation",
+    "Mobile Navigation",
+    "Navigation mobile"
+  ],
+  "График цены": [
+    "Price chart",
+    "Preischart",
+    "Graphique du prix"
+  ],
+  "Загрузка графика": [
+    "Loading chart",
+    "Chart wird geladen",
+    "Chargement du graphique"
+  ],
+  "Источник": [
+    "Source",
+    "Quelle",
+    "Source"
+  ],
+  "Модельный график": [
+    "Illustrative chart",
+    "Beispielchart",
+    "Graphique illustratif"
+  ],
+  "Справочный курс": [
+    "Indicative rate",
+    "Richtkurs",
+    "Taux indicatif"
+  ],
+  "Орбитальный знак": [
+    "Orbit emblem",
+    "Orbit-Zeichen",
+    "Emblème orbital"
+  ],
+  "РАБОЧЕЕ ПРОСТРАНСТВО": [
+    "WORKSPACE",
+    "ARBEITSBEREICH",
+    "ESPACE DE TRAVAIL"
+  ],
+  "КАЛЬКУЛЯТОР": [
+    "CALCULATOR",
+    "RECHNER",
+    "CALCULATEUR"
+  ],
+  "РЫНОК": [
+    "MARKET",
+    "MARKT",
+    "MARCHÉ"
+  ],
+  "ПОДДЕРЖКА": [
+    "SUPPORT",
+    "SUPPORT",
+    "ASSISTANCE"
+  ],
+  "Российский рубль": [
+    "Russian ruble",
+    "Russischer Rubel",
+    "Rouble russe"
+  ],
+  "Евро": [
+    "Euro",
+    "Euro",
+    "Euro"
+  ],
+  "Доллар США": [
+    "US dollar",
+    "US-Dollar",
+    "Dollar américain"
+  ],
+  "Казахстанский тенге": [
+    "Kazakhstani tenge",
+    "Kasachischer Tenge",
+    "Tenge kazakh"
+  ],
+  "Сербский динар": [
+    "Serbian dinar",
+    "Serbischer Dinar",
+    "Dinar serbe"
+  ],
+  "Криптокошелёк": [
+    "Crypto wallet",
+    "Krypto-Wallet",
+    "Portefeuille crypto"
+  ],
+  "Банковский перевод": [
+    "Bank transfer",
+    "Banküberweisung",
+    "Virement bancaire"
+  ],
+  "СБП": [
+    "SBP transfer",
+    "SBP-Überweisung",
+    "Virement SBP"
+  ],
+  "Открыть приложение из Telegram": [
+    "Open the app in Telegram",
+    "Öffnen Sie die App in Telegram",
+    "Ouvrez l’application dans Telegram"
+  ],
+  "Откройте приложение из Telegram": [
+    "Open the app in Telegram",
+    "Öffnen Sie die App in Telegram",
+    "Ouvrez l’application dans Telegram"
+  ],
+  "Выберите сеть отправки": [
+    "Choose the sending network",
+    "Wählen Sie das Sendenetzwerk",
+    "Choisissez le réseau d’envoi"
+  ],
+  "Выберите сеть получения": [
+    "Choose the receiving network",
+    "Wählen Sie das Empfangsnetzwerk",
+    "Choisissez le réseau de réception"
+  ],
+  "Выберите способ оплаты": [
+    "Choose a payment method",
+    "Wählen Sie eine Zahlungsmethode",
+    "Choisissez un mode de paiement"
+  ],
+  "Выберите способ получения": [
+    "Choose a receiving method",
+    "Wählen Sie eine Empfangsmethode",
+    "Choisissez un mode de réception"
+  ],
+  "Курс устарел. Обновите расчёт": [
+    "Quote expired. Refresh it",
+    "Kurs abgelaufen. Berechnen Sie ihn erneut",
+    "Devis expiré. Actualisez-le"
+  ],
+  "Подтвердите актуальные документы": [
+    "Confirm the current documents",
+    "Bestätigen Sie die aktuellen Dokumente",
+    "Confirmez les documents actuels"
+  ],
+  "Подтвердите адрес и сеть": [
+    "Confirm the address and network",
+    "Bestätigen Sie Adresse und Netzwerk",
+    "Confirmez l’adresse et le réseau"
+  ],
+  "Укажите адрес получения (12–150 символов)": [
+    "Enter a receiving address (12–150 characters)",
+    "Geben Sie eine Empfangsadresse ein (12–150 Zeichen)",
+    "Saisissez une adresse de réception (12 à 150 caractères)"
+  ],
+  "Некорректный тег": [
+    "Invalid tag",
+    "Ungültiger Tag",
+    "Tag invalide"
+  ],
+  "Заявку уже нельзя отменить": [
+    "This request can no longer be cancelled",
+    "Diese Anfrage kann nicht mehr storniert werden",
+    "Cette demande ne peut plus être annulée"
+  ],
+  "Заявка не найдена": [
+    "Request not found",
+    "Anfrage nicht gefunden",
+    "Demande introuvable"
+  ],
+  "Введите сообщение от 3 до 1500 символов": [
+    "Enter a message of 3–1500 characters",
+    "Geben Sie 3–1500 Zeichen ein",
+    "Saisissez un message de 3 à 1500 caractères"
+  ],
+  "Рыночный курс недоступен. Попробуйте позже.": [
+    "Market rate unavailable. Try again later.",
+    "Marktkurs nicht verfügbar. Versuchen Sie es später erneut.",
+    "Taux du marché indisponible. Réessayez plus tard."
+  ],
+  "График временно недоступен": [
+    "Chart temporarily unavailable",
+    "Chart vorübergehend nicht verfügbar",
+    "Graphique temporairement indisponible"
+  ],
+  "Курс валюты недоступен": [
+    "Currency rate unavailable",
+    "Währungskurs nicht verfügbar",
+    "Taux de devise indisponible"
+  ],
+  "Слишком много запросов": [
+    "Too many requests",
+    "Zu viele Anfragen",
+    "Trop de requêtes"
+  ],
+  "Подтвердите оба документа": [
+    "Confirm both documents",
+    "Bestätigen Sie beide Dokumente",
+    "Confirmez les deux documents"
+  ],
+  "Конфиденциальность": [
+    "Privacy",
+    "Datenschutz",
+    "Confidentialité"
+  ],
+  "главная": [
+    "home",
+    "Startseite",
+    "accueil"
+  ],
+  "Неизвестная валюта": [
+    "Unknown currency",
+    "Unbekannte Währung",
+    "Devise inconnue"
+  ],
+  "Недоступный график": [
+    "Chart unavailable",
+    "Chart nicht verfügbar",
+    "Graphique indisponible"
+  ],
+  "Некорректный ключ заявки": [
+    "Invalid request key",
+    "Ungültiger Anfrageschlüssel",
+    "Clé de demande invalide"
+  ],
+  "Документ не найден": [
+    "Document not found",
+    "Dokument nicht gefunden",
+    "Document introuvable"
+  ],
+  "Метод не поддерживается": [
+    "Method not supported",
+    "Methode nicht unterstützt",
+    "Méthode non prise en charge"
+  ],
+  "Не найдено": [
+    "Not found",
+    "Nicht gefunden",
+    "Introuvable"
+  ],
+  "Требуется JSON": [
+    "JSON required",
+    "JSON erforderlich",
+    "JSON requis"
+  ],
+  "Недопустимый источник": [
+    "Invalid origin",
+    "Ungültiger Ursprung",
+    "Origine invalide"
+  ],
+  "Слишком большой запрос": [
+    "Request too large",
+    "Anfrage zu groß",
+    "Requête trop volumineuse"
+  ],
+  "Некорректный JSON": [
+    "Invalid JSON",
+    "Ungültiges JSON",
+    "JSON invalide"
+  ],
+  "Недопустимый переход статуса": [
+    "Invalid status transition",
+    "Ungültiger Statuswechsel",
+    "Changement de statut invalide"
+  ]
+}

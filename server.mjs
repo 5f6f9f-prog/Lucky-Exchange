@@ -3,9 +3,10 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, statSyn
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { ASSETS, getAsset, calculateRequestedQuote, verifyTelegram, DOC_VERSION, COMMANDS, ORDER_STATES, changeStatus } from './domain.mjs';
+import { ASSETS, getAsset, calculateRequestedQuote, verifyTelegram, DOC_VERSION, COMMANDS, ORDER_STATES, changeStatus, setAmlStatus, AML_STATES } from './domain.mjs';
 import { config, validateConfig } from './config.mjs';
 import { marketRates, priceChart } from './prices.mjs';
+import {language,translate,botCopy,commandsFor,welcomes,legal} from './locale.mjs';
 
 validateConfig();
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -13,6 +14,7 @@ const dataDir=process.env.DATA_DIR?path.resolve(process.env.DATA_DIR):path.join(
 mkdirSync(dataDir,{recursive:true,mode:0o700});
 const dbPath=path.join(dataDir,'store.json');
 const db=existsSync(dbPath)?JSON.parse(readFileSync(dbPath,'utf8')):{orders:[],consents:[],outbox:[],routes:{}};
+db.languages ||= {};
 function save() {
   writeFileSync(dbPath+'.tmp',JSON.stringify(db,null,2),{mode:0o600});
   renameSync(dbPath+'.tmp',dbPath);
@@ -20,12 +22,22 @@ function save() {
 const sessions=new Map(), quotes=new Map(), rateLimits=new Map();
 const id=()=>randomBytes(18).toString('hex');
 const now=()=>new Date().toISOString();
-function documentText(type) {
+function documentText(type,lang='en') {
   if (!['privacy','offer'].includes(type)) throw Error('Документ не найден');
-  return readFileSync(path.join(root,'legal',type+'.txt'),'utf8')
-    .replaceAll('{{VERSION}}',DOC_VERSION).replaceAll('{{OPERATOR}}',config.operator)
-    .replaceAll('{{EMAIL}}',config.email).replaceAll('{{JURISDICTION}}',config.jurisdiction);
+  return legal[language(lang)][type].replaceAll('{{VERSION}}',DOC_VERSION)
+    .replaceAll('{{OPERATOR}}',config.operator).replaceAll('{{EMAIL}}',config.email)
+    .replaceAll('{{JURISDICTION}}',config.jurisdiction);
 }
+const amlStates=AML_STATES;
+function amlLabel(state,lang='en') {
+  const labels={
+    en:['Pending','In review','Approved','Not approved'],
+    de:['Ausstehend','In Prüfung','Freigegeben','Nicht freigegeben'],
+    fr:['En attente','En cours d’examen','Approuvé','Non approuvé']
+  };
+  return labels[language(lang)][amlStates.indexOf(state)]||labels[language(lang)][0];
+}
+
 function enqueue(text,userId,chat=null) {
   if (!config.token) return;
   db.outbox.push({id:id(),text,userId,chat,created:now()});
@@ -71,7 +83,7 @@ function validateDestination(asset,network,destination) {
   if (typeof destination!=='string' || destination.trim().length<12 || destination.trim().length>150 ||
       !/^[a-zA-Z0-9:_\-.]+$/.test(destination.trim())) throw Error('Укажите адрес получения (12–150 символов)');
 }
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json; charset=utf-8'};
 const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
@@ -94,9 +106,9 @@ const server=http.createServer(async(req,res)=>{
         return json(res,200,await priceChart(code,days,config.priceMode,config.priceKey));
       }
       if (req.method==='GET' && p==='/api/catalog') return json(res,200,{assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION,demo:true});
-      if (req.method==='GET' && /^\/api\/docs\/(privacy|offer)$/.test(p)) return json(res,200,{text:documentText(p.split('/').at(-1)),version:DOC_VERSION});
+      if (req.method==='GET' && /^\/api\/docs\/(privacy|offer)$/.test(p)) return json(res,200,{text:documentText(p.split('/').at(-1),req.headers['x-lucky-language']),version:DOC_VERSION});
       const user=auth(req,res);
-      if (req.method==='GET' && p==='/api/orders') return json(res,200,{orders:db.orders.filter(o=>o.userId===user).map(({userId,destination,requestKey,...o})=>o).reverse()});
+      if (req.method==='GET' && p==='/api/orders') return json(res,200,{orders:db.orders.filter(o=>o.userId===user).map(({userId,destination,requestKey,amlHistory,...o})=>({...o,amlStatus:o.amlStatus||'pending'})).reverse()});
       if (req.method==='POST' && p==='/api/quote') {
         const b=await body(req);
         const rates=config.priceMode==='coingecko'?await marketRates(b.from,b.to,config.priceKey):null;
@@ -127,11 +139,11 @@ const server=http.createServer(async(req,res)=>{
         const order={id:randomBytes(5).toString('hex').toUpperCase(),userId:user,requestKey:b.requestKey,
           from:q.from,to:q.to,amount:q.amount,result:q.result,rate:q.rate,baseRate:q.baseRate,feePercent:q.feePercent,feeAmount:q.feeAmount,priceSource:q.priceSource,
           network:target.kind==='crypto'?b.network:null,sourceNetwork:source.kind==='crypto'?b.sourceNetwork:null,
-          destination:target.kind==='crypto'?b.destination.trim():null,memo:target.kind==='crypto'?(b.memo||null):null,payout:target.kind==='fiat'?b.payout:null,method:b.method,status:'На рассмотрении',created:now(),demo:true};
+          destination:target.kind==='crypto'?b.destination.trim():null,memo:target.kind==='crypto'?(b.memo||null):null,payout:target.kind==='fiat'?b.payout:null,method:b.method,status:'На рассмотрении',created:now(),language:language(req.headers['x-lucky-language']),amlStatus:'pending',amlHistory:[]};
         order.events=[{status:order.status,at:order.created}];
         consent(user,b.offer,b.privacy);
         db.orders.push(order);
-        enqueue('Заявка '+order.id+'\nПользователь: '+user+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nСеть: '+(order.network||'—')+'\nАдрес: '+(order.destination||'—')+'\nТег: '+(order.memo||'—')+'\nОтправка: '+b.method+'\nПолучение: '+(order.payout||'—'),user);
+        enqueue('Request '+order.id+'\nUser: '+user+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nNetwork: '+(order.network||'—')+'\nAddress: '+(order.destination||'—')+'\nTag: '+(order.memo||'—')+'\nSending: '+b.method+'\nReceiving: '+(order.payout||'—')+'\nAML: pending · /aml '+order.id+' review',user);
         save(); quotes.delete(b.quoteId);
         return json(res,201,{id:order.id,status:order.status});
       }
@@ -141,7 +153,7 @@ const server=http.createServer(async(req,res)=>{
         if (!order) throw Error('Заявка не найдена');
         if (order.status!=='На рассмотрении' && order.status!=='Уточнение данных') throw Error('Заявку уже нельзя отменить');
         changeStatus(order,'Отменена','user');
-        enqueue('Заявка '+order.id+' отменена пользователем.',user);save();
+        enqueue('Request '+order.id+' cancelled by user.',user);save();
         return json(res,200,{id:order.id,status:order.status,events:order.events});
       }
       if (req.method==='POST' && p==='/api/support') {
@@ -172,57 +184,93 @@ async function telegram(method,payload={}) {
   if (!result.ok) throw Error('Telegram API: '+result.description);
   return result.result;
 }
-const appButton=()=>({inline_keyboard:[[{text:'Открыть обменник',web_app:{url:config.url}}],[{text:'Связаться с менеджером',callback_data:'manager'}]]});
+const appButton=lang=>({inline_keyboard:[[{text:botCopy[lang].open,web_app:{url:config.url}}],
+  [{text:botCopy[lang].manager,callback_data:'manager'}]]});
 async function send(chat,text,extra={}) { return telegram('sendMessage',{chat_id:chat,text,...extra}); }
+async function managerAllowed(chat,uid) {
+  if (!config.manager || chat!==config.manager) return false;
+  if (chat===uid) return true;
+  if (!chat.startsWith('-')) return false;
+  try {
+    const member=await telegram('getChatMember',{chat_id:chat,user_id:Number(uid)});
+    return ['administrator','creator'].includes(member.status);
+  } catch { return false; }
+}
+function userLanguage(uid,fallback) {return language(db.languages[uid]||fallback);}
+function languageButtons() {
+  return {inline_keyboard:[[{text:'English',callback_data:'lang:en'},{text:'Deutsch',callback_data:'lang:de'},{text:'Français',callback_data:'lang:fr'}]]};
+}
 async function handleUpdate(u) {
   if (u.callback_query) {
     const c=u.callback_query, uid=String(c.from.id);
     if (c.message?.chat?.type!=='private') return;
-    if (c.data==='manager') await send(uid,'Напишите ваше сообщение менеджеру здесь. Для отмены используйте /start.');
-    if (c.data==='accept_documents:'+DOC_VERSION) {
-      consent(uid,true,true);save();
-      await send(uid,'Принятие оферты и ознакомление с политикой сохранены. Версия '+DOC_VERSION);
+    let lang=userLanguage(uid,c.from.language_code), copy=botCopy[lang];
+    if (/^lang:(en|de|fr)$/.test(c.data||'')) {
+      lang=c.data.split(':')[1];db.languages[uid]=lang;save();copy=botCopy[lang];
+      await telegram('setChatMenuButton',{chat_id:c.message.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}});
+      await send(uid,copy.saved,{reply_markup:appButton(lang)});
+    } else if (c.data==='manager') await send(uid,copy.message);
+    else if (c.data==='accept_documents:'+DOC_VERSION) {
+      consent(uid,true,true);save();await send(uid,copy.accepted+' '+DOC_VERSION);
     }
     await telegram('answerCallbackQuery',{callback_query_id:c.id});
     return;
   }
   const m=u.message;
-  if (!m?.text) return;
+  if (!m?.text || !m.from) return;
   const uid=String(m.from.id), chat=String(m.chat.id), cmd=m.text.match(/^\/(\w+)(?:@\w+)?(?:\s|$)/)?.[1];
-  if (config.manager && chat===config.manager && cmd==='status') {
-    const [,orderId,index]=m.text.trim().split(/\s+/);
+  const lang=userLanguage(uid,m.from.language_code), copy=botCopy[lang];
+  if (chat===config.manager && ['status','aml'].includes(cmd)) {
+    if (!await managerAllowed(chat,uid)) return;
+    const [,orderId,value]=m.text.trim().split(/\s+/);
     const order=db.orders.find(o=>o.id===orderId?.toUpperCase());
-    if (!order || !/^[0-3]$/.test(index||'')) return send(chat,'Формат /status ID НОМЕР\n'+ORDER_STATES.map((s,i)=>i+' — '+s).join('\n'));
+    if (cmd==='aml') {
+      if (!order || !amlStates.includes(value)) return send(chat,'Usage: /aml ID pending|review|approved|rejected');
+      if (['Обработана','Отменена'].includes(order.status)) return send(chat,'Request is closed.');
+      try {setAmlStatus(order,value,uid);} catch(e) {return send(chat,e.message);}
+      save();
+      const l=language(order.language);
+      enqueue(botCopy[l].aml+': '+amlLabel(value,l),order.userId,order.userId);save();
+      return send(chat,'AML '+order.id+': '+value);
+    }
+    if (!order || !/^[0-3]$/.test(value||'')) return send(chat,'Usage: /status ID 0|1|2|3');
+    if (value==='2' && order.amlStatus!=='approved') return send(chat,'Complete the manual AML review first: /aml ID approved');
     try {
-      changeStatus(order,ORDER_STATES[Number(index)],'manager');
-      enqueue('Статус заявки '+order.id+' — '+order.status,order.userId,order.userId);
-      save();return send(chat,'Статус '+order.id+' обновлён — '+order.status);
-    } catch(e) {return send(chat,e.message);}
+      changeStatus(order,ORDER_STATES[Number(value)],'manager');
+      const l=language(order.language);
+      enqueue(botCopy[l].status+' '+order.id+': '+translate(order.status,l),order.userId,order.userId);
+      save();return send(chat,'Status '+order.id+': '+translate(order.status,'en'));
+    } catch(e) {return send(chat,translate(e.message,'en'));}
   }
   if (chat===config.manager && m.reply_to_message) {
+    if (!await managerAllowed(chat,uid)) return;
     const recipient=db.routes[String(m.reply_to_message.message_id)];
-    if (recipient) await send(recipient,'Менеджер: '+m.text);
+    if (recipient) await send(recipient,'Manager: '+m.text);
     return;
   }
   if (m.chat.type!=='private') return;
+  if (cmd==='language') return send(chat,copy.choose,{reply_markup:languageButtons()});
   if (cmd==='start' || cmd==='exchange') {
+    db.languages[uid]=lang;save();
     try {
-      await telegram('setChatMenuButton',{chat_id:m.chat.id,menu_button:{type:'web_app',text:'Зайти в мини-апп',web_app:{url:config.url}}});
-    } catch { console.error('Не удалось обновить кнопку чата'); }
-    return send(chat,'Lucky Exchange\nРасчёт курса и заявка менеджеру.',{reply_markup:appButton()});
+      await telegram('setChatMenuButton',{chat_id:m.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}});
+    } catch { console.error('Could not update chat button'); }
+    const variant=Math.min(welcomes.length,Math.max(1,Math.trunc(Number(process.env.WELCOME_VARIANT))||1))-1;
+    return send(chat,welcomes[variant][lang],{reply_markup:appButton(lang)});
   }
-  if (cmd==='about') return send(chat,'Lucky Exchange — приложение для расчёта обмена и отправки заявки менеджеру. Платежи в приложении не принимаются.');
-  if (cmd==='privacy' || cmd==='offer') return send(chat,documentText(cmd));
-  if (cmd==='consent') return send(chat,'Прочитайте /offer и /privacy. Нажимая кнопку, вы принимаете оферту и подтверждаете ознакомление с политикой. Версия '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:'Принять и подтвердить',callback_data:'accept_documents:'+DOC_VERSION}]]}});
+  if (cmd==='about') return send(chat,copy.about);
+  if (cmd==='offer' || cmd==='privacy') return send(chat,documentText(cmd,lang));
+  if (cmd==='consent') return send(chat,copy.consent+' '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:copy.accept,callback_data:'accept_documents:'+DOC_VERSION}]]}});
   if (cmd==='orders') {
     const orders=db.orders.filter(o=>o.userId===uid).slice(-10).reverse();
-    return send(chat,orders.length?orders.map(o=>o.id+' · '+o.amount+' '+o.from+' → '+o.result+' '+o.to+' · '+o.status).join('\n'):'У вас пока нет заявок.');
+    return send(chat,orders.length?orders.map(o=>o.id+' · '+o.amount+' '+o.from+' → '+o.result+' '+o.to+' · '+translate(o.status,lang)+' · '+copy.aml+': '+amlLabel(o.amlStatus||'pending',lang)).join('\n'):copy.empty);
   }
-  if (cmd==='manager') return send(chat,'Напишите ваше сообщение менеджеру здесь. Не отправляйте пароли, seed-фразы и данные карт.');
-  if (cmd) return send(chat,'Доступные команды находятся в меню бота.');
-  enqueue('Сообщение пользователя '+uid+'\n'+m.text.slice(0,1500),uid);save();
-  return send(chat,'Сообщение передано в очередь менеджеру.');
+  if (cmd==='manager') return send(chat,copy.message);
+  if (cmd) return send(chat,copy.commands);
+  enqueue('Message from '+uid+'\n'+m.text.slice(0,1500),uid);save();
+  return send(chat,copy.queued);
 }
+
 let flushing=false;
 async function flush() {
   if (flushing) return;

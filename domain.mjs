@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const DOC_VERSION = '2026-12-18-v3';
+export const DOC_VERSION = '2026-12-18-v4';
 export const ASSETS = [
   {code:'RUB', name:'Российский рубль', kind:'fiat', rate:100, symbol:'₽'},
   {code:'USDT', name:'Tether', kind:'crypto', rate:1, symbol:'₮', networks:['TRC20','ERC20','BEP20']},
@@ -85,7 +85,19 @@ export function canTransition(from,to) {
   return (from===ORDER_STATES[0] && [ORDER_STATES[1],ORDER_STATES[2],ORDER_STATES[3]].includes(to)) ||
     (from===ORDER_STATES[1] && [ORDER_STATES[0],ORDER_STATES[2],ORDER_STATES[3]].includes(to));
 }
+export const AML_STATES=['pending','review','approved','rejected'];
+export function setAmlStatus(order,status,actor) {
+  if (!actor || !AML_STATES.includes(status)) throw Error('Invalid AML status');
+  if (['Обработана','Отменена'].includes(order.status)) throw Error('Request is closed');
+  const previous=order.amlStatus||'pending';
+  if (previous===status) return;
+  const allowed={pending:['review'],review:['pending','approved','rejected'],approved:['review'],rejected:['review']};
+  if (!allowed[previous]?.includes(status)) throw Error('Invalid AML transition');
+  order.amlStatus=status;order.amlHistory ||= [];
+  order.amlHistory.push({from:previous,status,actor,at:new Date().toISOString()});
+}
 export function changeStatus(order,status,actor) {
+  if (status==='Обработана' && order.amlStatus!=='approved') throw Error('Complete the manual AML review first');
   if (!canTransition(order.status,status)) throw Error('Недопустимый переход статуса');
   order.status=status;
   order.events ||= [{status:'На рассмотрении',at:order.created}];
