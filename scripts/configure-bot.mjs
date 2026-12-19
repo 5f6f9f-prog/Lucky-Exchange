@@ -7,9 +7,13 @@ async function call(method,data) {
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(15000)
   });
   const result=await res.json();
-  if (!result.ok) throw Error(method+': '+result.description);
+  if (!result.ok) {
+    const error=Error(method+': '+result.description);
+    error.code=result.error_code;
+    throw error;
+  }
 }
-await call('setMyName',{name:'Lucky Exchange'});
+try {
 for (const lang of ['',...languages]) {
   const copy=botCopy[lang||'en'], language_code=lang?{language_code:lang}:{};
   await call('setMyDescription',{description:copy.description,...language_code});
@@ -18,3 +22,8 @@ for (const lang of ['',...languages]) {
 }
 await call('setChatMenuButton',{menu_button:{type:'web_app',text:botCopy.en.menu,web_app:{url:config.url}}});
 console.log('Telegram descriptions, commands and menu configured for EN, DE and FR.');
+
+} catch (error) {
+  // Telegram profile configuration must never prevent the app from starting.
+  console.warn('Telegram profile configuration deferred'+(error.code===429?' (rate limited)':''));
+}
