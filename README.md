@@ -18,7 +18,7 @@ The app listens on the configured HOST and PORT. For Telegram, set BOT_TOKEN, MA
 npm run configure
 ```
 
-The configuration script updates Telegram descriptions, commands and the menu button in English, German and French. Railway runs it as a pre-deploy command. Use /language to change the bot language. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
+The configuration script updates Telegram descriptions, commands and the menu button in English, German and French. Railway runs it as a pre-deploy command. The bot offers /help and /support, request status via /orders, document links via /offer and /privacy, and language selection via /language. Long legal documents are sent in numbered parts. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
 
 ## Requests and AML
 

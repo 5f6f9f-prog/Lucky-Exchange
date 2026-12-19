@@ -202,6 +202,39 @@ async function sendWelcome(chat,lang,body) {
 async function sendCard(chat,title,body,markup) {
   return send(chat,card(title,body),{parse_mode:'HTML',...(markup?{reply_markup:markup}:{})});
 }
+function splitTelegramText(value,max=3600) {
+  const paragraphs=String(value).split(/\n{2,}/);
+  const chunks=[];
+  let current='';
+  for (const paragraph of paragraphs) {
+    if (paragraph.length>max) {
+      if (current) {chunks.push(current);current='';}
+      let part='';
+      for (const line of paragraph.split('\n')) {
+        if (line.length>max) {
+          if (part) {chunks.push(part);part='';}
+          const chars=Array.from(line);
+          for (let i=0;i<chars.length;i+=max) chunks.push(chars.slice(i,i+max).join(''));
+        } else if (part && part.length+line.length+1>max) {
+          chunks.push(part);part=line;
+        } else part=part?part+'\n'+line:line;
+      }
+      if (part) chunks.push(part);
+      continue;
+    }
+    const next=current?current+'\n\n'+paragraph:paragraph;
+    if (next.length>max) {chunks.push(current);current=paragraph;}
+    else current=next;
+  }
+  if (current) chunks.push(current);
+  return chunks.map((chunk,index)=>chunks.length>1?'('+ (index+1)+'/'+chunks.length+')\n\n'+chunk:chunk);
+}
+async function sendLongText(chat,text) {
+  const parts=splitTelegramText(text);
+  let result;
+  for (const part of parts) result=await send(chat,part);
+  return result;
+}
 async function send(chat,text,extra={}) { return telegram('sendMessage',{chat_id:chat,text,...extra}); }
 async function managerAllowed(chat,uid) {
   if (!config.manager || chat!==config.manager) return false;
@@ -216,8 +249,8 @@ function userLanguage(uid,fallback) {return language(db.languages[uid]||fallback
 async function handleUpdate(u) {
   if (u.callback_query) {
     const c=u.callback_query, uid=String(c.from.id);
-    if (c.message?.chat?.type!=='private') return;
     await telegram('answerCallbackQuery',{callback_query_id:c.id}).catch(()=>{});
+    if (c.message?.chat?.type!=='private') return;
     let lang=userLanguage(uid,c.from.language_code), copy=botCopy[lang];
     if (/^lang:(en|de|fr)$/.test(c.data||'')) {
       lang=c.data.split(':')[1];db.languages[uid]=lang;save();copy=botCopy[lang];
@@ -266,6 +299,8 @@ async function handleUpdate(u) {
   }
   if (m.chat.type!=='private') return;
   if (cmd==='language') return sendCard(chat,copy.language,copy.choose,languageKeyboard(lang));
+  if (cmd==='help') return send(chat,copy.helpText,{parse_mode:'HTML',reply_markup:appButton(lang)});
+  if (cmd==='support') return sendCard(chat,uiLabels(lang).help,copy.supportHint,backKeyboard(lang));
   if (cmd==='start' || cmd==='exchange') {
     db.languages[uid]=lang;save();
     try {
@@ -275,7 +310,7 @@ async function handleUpdate(u) {
     return sendWelcome(chat,lang,welcomes[variant][lang]);
   }
   if (cmd==='about') return sendCard(chat,uiLabels(lang).about,copy.about,backKeyboard(lang));
-  if (cmd==='offer' || cmd==='privacy') return send(chat,documentText(cmd,lang));
+  if (cmd==='offer' || cmd==='privacy') return sendLongText(chat,documentText(cmd,lang));
   if (cmd==='consent') return send(chat,copy.consent+' '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:copy.accept,callback_data:'accept_documents:'+DOC_VERSION}]]}});
   if (cmd==='orders') {
     const orders=db.orders.filter(o=>o.userId===uid).slice(-10).reverse();
@@ -285,7 +320,7 @@ async function handleUpdate(u) {
     return send(chat,'<b>'+escapeHtml(copy.status)+'</b>\n\n'+lines.join('\n\n'),{parse_mode:'HTML',reply_markup:backKeyboard(lang)});
   }
   if (cmd==='manager') return sendCard(chat,uiLabels(lang).help,copy.message,backKeyboard(lang));
-  if (cmd) return send(chat,copy.commands);
+  if (cmd) return send(chat,copy.commands,{reply_markup:appButton(lang)});
   enqueue('Message from '+uid+'\n'+m.text.slice(0,1500),uid);save();
   return send(chat,copy.queued);
 }
@@ -310,7 +345,15 @@ async function poll() {
     try {
       const updates=await telegram('getUpdates',{offset,timeout:25,allowed_updates:['message','callback_query']});
       for (const u of updates) {
-        try {await handleUpdate(u);} catch(e) {console.error('Ошибка обработки сообщения');}
+        try {await handleUpdate(u);} catch(e) {
+          console.error('Telegram update failed:',String(e?.message||'unknown').replaceAll(config.token,'[redacted]'));
+          const message=u.message||u.callback_query?.message;
+          const sender=u.message?.from||u.callback_query?.from;
+          if (message?.chat?.type==='private' && sender) {
+            const lang=userLanguage(String(sender.id),sender.language_code);
+            await send(message.chat.id,botCopy[lang].error,{reply_markup:appButton(lang)}).catch(()=>{});
+          }
+        }
         offset=u.update_id+1;
       }
     } catch(e) {
