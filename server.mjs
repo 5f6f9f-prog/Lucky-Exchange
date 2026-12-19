@@ -7,6 +7,7 @@ import { ASSETS, getAsset, calculateRequestedQuote, verifyTelegram, DOC_VERSION,
 import { config, validateConfig } from './config.mjs';
 import { marketRates, priceChart } from './prices.mjs';
 import {language,translate,botCopy,commandsFor,welcomes,legal} from './locale.mjs';
+import {card,escapeHtml,navigation,languageKeyboard,backKeyboard,uiLabels,welcomeCaption,welcomeForm} from './bot-ui.mjs';
 
 validateConfig();
 const root=path.dirname(fileURLToPath(import.meta.url));
@@ -184,8 +185,23 @@ async function telegram(method,payload={}) {
   if (!result.ok) throw Error('Telegram API: '+result.description);
   return result.result;
 }
-const appButton=lang=>({inline_keyboard:[[{text:botCopy[lang].open,web_app:{url:config.url}}],
-  [{text:botCopy[lang].manager,callback_data:'manager'}]]});
+const appButton=lang=>navigation(lang,config.url);
+async function sendWelcome(chat,lang,body) {
+  try {
+    const response=await fetch('https://api.telegram.org/bot'+config.token+'/sendPhoto',{
+      method:'POST',body:welcomeForm(chat,lang,body,config.url),signal:AbortSignal.timeout(15000)
+    });
+    const result=await response.json();
+    if (!result.ok) throw Error('Photo delivery failed');
+    return result.result;
+  } catch {
+    console.error('Welcome image unavailable; using text');
+    return send(chat,welcomeCaption(lang,body),{parse_mode:'HTML',reply_markup:appButton(lang)});
+  }
+}
+async function sendCard(chat,title,body,markup) {
+  return send(chat,card(title,body),{parse_mode:'HTML',...(markup?{reply_markup:markup}:{})});
+}
 async function send(chat,text,extra={}) { return telegram('sendMessage',{chat_id:chat,text,...extra}); }
 async function managerAllowed(chat,uid) {
   if (!config.manager || chat!==config.manager) return false;
@@ -197,23 +213,23 @@ async function managerAllowed(chat,uid) {
   } catch { return false; }
 }
 function userLanguage(uid,fallback) {return language(db.languages[uid]||fallback);}
-function languageButtons() {
-  return {inline_keyboard:[[{text:'English',callback_data:'lang:en'},{text:'Deutsch',callback_data:'lang:de'},{text:'Français',callback_data:'lang:fr'}]]};
-}
 async function handleUpdate(u) {
   if (u.callback_query) {
     const c=u.callback_query, uid=String(c.from.id);
     if (c.message?.chat?.type!=='private') return;
+    await telegram('answerCallbackQuery',{callback_query_id:c.id}).catch(()=>{});
     let lang=userLanguage(uid,c.from.language_code), copy=botCopy[lang];
     if (/^lang:(en|de|fr)$/.test(c.data||'')) {
       lang=c.data.split(':')[1];db.languages[uid]=lang;save();copy=botCopy[lang];
-      await telegram('setChatMenuButton',{chat_id:c.message.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}});
+      await telegram('setChatMenuButton',{chat_id:c.message.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}}).catch(()=>console.error('Could not update chat button'));
       await send(uid,copy.saved,{reply_markup:appButton(lang)});
-    } else if (c.data==='manager') await send(uid,copy.message);
+    } else if (c.data==='lang:choose') await sendCard(uid,copy.language,copy.choose,languageKeyboard(lang));
+    else if (c.data==='nav:about') await sendCard(uid,uiLabels(lang).about,copy.about,backKeyboard(lang));
+    else if (c.data==='nav:home') await sendCard(uid,'Lucky Exchange',uiLabels(lang).welcome,appButton(lang));
+    else if (c.data==='manager') await sendCard(uid,uiLabels(lang).help,copy.message,backKeyboard(lang));
     else if (c.data==='accept_documents:'+DOC_VERSION) {
       consent(uid,true,true);save();await send(uid,copy.accepted+' '+DOC_VERSION);
     }
-    await telegram('answerCallbackQuery',{callback_query_id:c.id});
     return;
   }
   const m=u.message;
@@ -249,23 +265,26 @@ async function handleUpdate(u) {
     return;
   }
   if (m.chat.type!=='private') return;
-  if (cmd==='language') return send(chat,copy.choose,{reply_markup:languageButtons()});
+  if (cmd==='language') return sendCard(chat,copy.language,copy.choose,languageKeyboard(lang));
   if (cmd==='start' || cmd==='exchange') {
     db.languages[uid]=lang;save();
     try {
       await telegram('setChatMenuButton',{chat_id:m.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}});
     } catch { console.error('Could not update chat button'); }
     const variant=Math.min(welcomes.length,Math.max(1,Math.trunc(Number(process.env.WELCOME_VARIANT))||1))-1;
-    return send(chat,welcomes[variant][lang],{reply_markup:appButton(lang)});
+    return sendWelcome(chat,lang,welcomes[variant][lang]);
   }
-  if (cmd==='about') return send(chat,copy.about);
+  if (cmd==='about') return sendCard(chat,uiLabels(lang).about,copy.about,backKeyboard(lang));
   if (cmd==='offer' || cmd==='privacy') return send(chat,documentText(cmd,lang));
   if (cmd==='consent') return send(chat,copy.consent+' '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:copy.accept,callback_data:'accept_documents:'+DOC_VERSION}]]}});
   if (cmd==='orders') {
     const orders=db.orders.filter(o=>o.userId===uid).slice(-10).reverse();
-    return send(chat,orders.length?orders.map(o=>o.id+' · '+o.amount+' '+o.from+' → '+o.result+' '+o.to+' · '+translate(o.status,lang)+' · '+copy.aml+': '+amlLabel(o.amlStatus||'pending',lang)).join('\n'):copy.empty);
+    if (!orders.length) return sendCard(chat,copy.status,copy.empty,appButton(lang));
+    const lines=orders.map(o=>'<b>'+escapeHtml(o.id)+'</b>  ·  '+escapeHtml(translate(o.status,lang))+'\n'+
+      escapeHtml(o.amount+' '+o.from+' → '+o.result+' '+o.to)+'\n'+escapeHtml(copy.aml+': '+amlLabel(o.amlStatus||'pending',lang)));
+    return send(chat,'<b>'+escapeHtml(copy.status)+'</b>\n\n'+lines.join('\n\n'),{parse_mode:'HTML',reply_markup:backKeyboard(lang)});
   }
-  if (cmd==='manager') return send(chat,copy.message);
+  if (cmd==='manager') return sendCard(chat,uiLabels(lang).help,copy.message,backKeyboard(lang));
   if (cmd) return send(chat,copy.commands);
   enqueue('Message from '+uid+'\n'+m.text.slice(0,1500),uid);save();
   return send(chat,copy.queued);
