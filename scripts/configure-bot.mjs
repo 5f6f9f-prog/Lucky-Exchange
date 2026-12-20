@@ -13,7 +13,10 @@ async function call(method,data,form=false) {
   return result.result;
 }
 const me=await call('getMe',{});
-if (me.username?.toLowerCase()!=='lucky_exch_bot_bot') throw Error('BOT_TOKEN belongs to a different bot; profile not changed');
+if (me.username?.toLowerCase()!=='lucky_exch_bot_bot') {
+  console.warn('BOT_TOKEN belongs to @'+(me.username||'unknown')+'; expected @lucky_exch_bot_bot. Profile not changed.');
+  process.exit(0);
+}
 await call('setMyName',{name:'USDT Crypto Exchange | Buy & Sell Crypto'});
 const description='Welcome to Lucky Exchange.\n\nExchange cryptocurrency and traditional currencies in a few simple steps. Choose a currency pair, review the indicative rate and send your request. Our exchange team will confirm availability and the final terms.';
 await call('setMyDescription',{description:description+'\n\nExchange requests are currently disabled pending activation.'});
