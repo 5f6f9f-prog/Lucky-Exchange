@@ -474,6 +474,23 @@ $('#supportForm').onsubmit=async e=>{
   } catch(err){msg.textContent=err.message;}
   finally{b.disabled=false;}
 };
+function showPausedExchange(notice) {
+  const pick=(en,de,fr,ru)=>window.LuckyLocale?.pick(en,de,fr,ru)||en;
+  const title=pick('Exchange unavailable','Umtausch nicht verfügbar','Échange indisponible','Обмен недоступен');
+  const details=pick('Details','Details','Détails','Подробнее');
+  const banner=document.createElement('section');
+  banner.className='help-card activation-banner';
+  banner.setAttribute('role','status');
+  const heading=document.createElement('strong');heading.textContent=title;
+  const copy=document.createElement('p');copy.textContent=notice;
+  const button=document.createElement('button');button.type='button';button.className='help-link';button.textContent=details;
+  button.onclick=()=>{openSheet(title,'activation');const p=document.createElement('p');p.className='modal-note';p.textContent=notice;mb.append(p);};
+  banner.append(heading,copy,button);
+  $('.service-routes').before(banner);
+  for(const el of $('.service-route, #amount, #result, #fromButton, #toButton, #swap, #refresh, #quick button')) el.disabled=true;
+  $('#review').disabled=true;
+  $('#formMessage').textContent=notice;
+}
 async function init() {
   if(location.hash.includes('tgWebAppData')||window.TelegramWebviewProxy||window.Telegram?.WebApp) {
     if(!window.Telegram?.WebApp) await new Promise(resolve=>{
@@ -484,9 +501,10 @@ async function init() {
     tg?.BackButton?.onClick(()=>{if(modal.open) modal.close();else page('exchange');});
   }
   try {
+    const status=await api('status');
     const catalog=await api('catalog');state.assets=catalog.assets;state.version=catalog.version;
-    await api('orders');
     renderDirection();renderMarketTabs();loadChart();
+    if(!status.exchangeEnabled) showPausedExchange(status.notice);
   } catch(e){setMessage(e.message,'error');}
 }
 Promise.resolve(window.luckyLocaleReady).then(init);
