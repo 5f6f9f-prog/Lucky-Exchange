@@ -97,6 +97,15 @@ export function setAmlStatus(order,status,actor) {
   order.amlStatus=status;order.amlHistory ||= [];
   order.amlHistory.push({from:previous,status,actor,at:new Date().toISOString()});
 }
+export function recordPaymentInstruction(order,text,at=new Date().toISOString()) {
+  if (!order || order.status!=='Ожидает оплаты' || order.amlStatus!=='approved' || order.paymentConfirmedAt) throw Error('Payment instructions require approved AML and an open payment request');
+  const instruction=typeof text==='string'?text.trim().slice(0,1500):'';
+  if (!instruction) throw Error('Payment instructions cannot be empty');
+  order.paymentInstructions ||= [];
+  order.paymentInstructions.push({text:instruction,at});
+  order.paymentInstructions=order.paymentInstructions.slice(-20);
+  return order.paymentInstructions.at(-1);
+}
 export function changeStatus(order,status,actor,paymentWindowMinutes=30) {
   if (['Ожидает оплаты','Обработана'].includes(status) && order.amlStatus!=='approved') throw Error('Complete the manual AML review first');
   if (!canTransition(order.status,status)) throw Error('Недопустимый переход статуса');

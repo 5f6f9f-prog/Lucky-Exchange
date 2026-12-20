@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, statSyn
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { ASSETS, getAsset, calculateRequestedQuote, verifyTelegram, DOC_VERSION, COMMANDS, ORDER_STATES, changeStatus, setAmlStatus, AML_STATES } from './domain.mjs';
+import { ASSETS, getAsset, calculateRequestedQuote, verifyTelegram, DOC_VERSION, COMMANDS, ORDER_STATES, changeStatus, setAmlStatus, recordPaymentInstruction, AML_STATES } from './domain.mjs';
 import { config, validateConfig } from './config.mjs';
 import { marketRates, priceChart } from './prices.mjs';
 import {language,translate,botCopy,commandsFor,welcomes,legal} from './locale.mjs';
@@ -342,13 +342,8 @@ async function handleUpdate(u) {
     }
     if (recipient) {
       if (linkedOrder && linkedOrder.status==='Ожидает оплаты' && linkedOrder.amlStatus==='approved' && !linkedOrder.paymentConfirmedAt) {
-        const instruction=String(m.text).trim().slice(0,1500);
-        if (instruction) {
-          linkedOrder.paymentInstructions ||= [];
-          linkedOrder.paymentInstructions.push({text:instruction,at:now()});
-          linkedOrder.paymentInstructions=linkedOrder.paymentInstructions.slice(-20);
-          save();
-        }
+        recordPaymentInstruction(linkedOrder,m.text,now());
+        save();
       }
       await send(recipient,'Manager: '+m.text);
     }

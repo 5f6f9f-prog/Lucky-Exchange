@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { ASSETS, calculateQuote, calculateRequestedQuote, verifyTelegram, canTransition, changeStatus, setAmlStatus } from '../domain.mjs';
+import { ASSETS, calculateQuote, calculateRequestedQuote, verifyTelegram, canTransition, changeStatus, setAmlStatus, recordPaymentInstruction } from '../domain.mjs';
 
 test('catalog has unique codes and networks for crypto',()=>{
   assert.equal(new Set(ASSETS.map(a=>a.code)).size,ASSETS.length);
@@ -55,4 +55,19 @@ test('manual AML review is required before processing',()=>{
   changeStatus(order,'Ожидает оплаты','manager');
   changeStatus(order,'Обработана','manager');
   assert.throws(()=>setAmlStatus(order,'review','manager'));
+});
+
+test('payment instructions are saved only after AML approval and while payment is open',()=>{
+  const order={status:'На рассмотрении',amlStatus:'pending',created:new Date().toISOString()};
+  assert.throws(()=>recordPaymentInstruction(order,'Bank details'));
+  setAmlStatus(order,'review','manager');setAmlStatus(order,'approved','manager');
+  assert.throws(()=>recordPaymentInstruction(order,'Bank details'));
+  changeStatus(order,'Ожидает оплаты','manager');
+  const first=recordPaymentInstruction(order,'  Bank details\nTransfer reference  ','2026-12-20T18:00:00.000Z');
+  assert.deepEqual(first,{text:'Bank details\nTransfer reference',at:'2026-12-20T18:00:00.000Z'});
+  for(let i=0;i<21;i++) recordPaymentInstruction(order,'Instruction '+i);
+  assert.equal(order.paymentInstructions.length,20);
+  assert.equal(order.paymentInstructions[0].text,'Instruction 1');
+  order.paymentConfirmedAt=new Date().toISOString();
+  assert.throws(()=>recordPaymentInstruction(order,'late update'));
 });
