@@ -16,6 +16,53 @@ dialog{border:1px solid var(--line);background:var(--paper);color:var(--ink);bor
 .coin[data-code="BTC"]{background:#e99922}.coin[data-code="ETH"]{background:#7468c8}.coin[data-code="USDT"]{background:#168c80}.coin[data-code="USDC"]{background:#2774c9}.coin[data-code="SOL"]{background:#5846b8}.coin[data-code="RUB"],.coin[data-code="EUR"],.coin[data-code="USD"],.coin[data-code="RSD"],.coin[data-code="KZT"]{background:#e1e4fb;color:#2942bb}
 .order-tools{display:flex;gap:8px;margin-bottom:15px}.order-tools .search-wrap{flex:1}.order-tools .secondary{display:grid;place-items:center;padding:9px}.value-row input#result{outline-offset:3px}.value-row input#result::placeholder{color:#a0a7bd}
 
+/* Request hand-off */
+#modal.request-confirmation {
+  width:min(460px,calc(100% - 28px));
+  max-height:min(88dvh,760px);
+  padding:25px 24px 21px;
+  border:1px solid #2b394d;
+  border-radius:27px;
+  color:#f5f7fc;
+  background:radial-gradient(ellipse at 100% 0%,#26345666,transparent 48%),linear-gradient(155deg,#172033 0%,#101827 58%,#111a27 100%);
+  box-shadow:0 28px 100px #02050bd9,0 0 0 1px #ffffff08 inset;
+}
+#modal.request-confirmation::backdrop { background:#03060bd9;backdrop-filter:blur(7px); }
+#modal.request-confirmation .sheet-head { position:absolute;top:12px;right:12px;z-index:2;margin:0; }
+#modal.request-confirmation .sheet-head>div { display:none; }
+#modal.request-confirmation .sheet-head button { width:33px;height:33px;border-color:#ffffff1c;background:#ffffff08;color:#aeb9cb; }
+#modal.request-confirmation .sheet-head button:hover { color:#fff;background:#ffffff14; }
+#modal.request-confirmation #modalBody { margin:0; }
+.request-card { display:grid;gap:19px; }
+.request-heading { display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;align-items:start;padding-right:22px; }
+.request-dot { width:11px;height:11px;margin-top:7px;border-radius:50%;background:#edbd55;box-shadow:0 0 18px #edbd5573; }
+.request-dot.approved,.request-dot.done { background:#3bdda1;box-shadow:0 0 18px #3bdda17a; }
+.request-dot.attention,.request-dot.cancelled { background:#f07878;box-shadow:0 0 18px #f0787870; }
+.request-heading h2 { margin:0;color:#f6f8fc;font-size:22px;line-height:1.2;letter-spacing:-.045em;font-weight:750; }
+.request-heading p { margin:7px 0 0;color:#9ca9bc;font-size:14px;line-height:1.5; }
+.request-details { display:grid;gap:12px;padding:1px 0; }
+.request-row { display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:12px;align-items:start;font-size:14px;line-height:1.4; }
+.request-row span { color:#8e9bb0; }
+.request-row strong { color:#f1f4fa;text-align:right;font-weight:680;overflow-wrap:anywhere; }
+.request-instructions,.order-instructions { border:1px solid #354354;border-radius:15px;background:#0b111b80;padding:14px; }
+.request-instructions h3,.order-instructions h3 { margin:0 0 9px;font-size:14px;letter-spacing:-.01em; }
+.request-instructions pre,.order-instructions pre { margin:0;padding:9px 0 0;border-top:1px solid #ffffff12;color:#dce5f1;font:inherit;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere; }
+.request-instructions pre+pre,.order-instructions pre+pre { margin-top:9px; }
+.request-cta { width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;padding:15px 18px;background:linear-gradient(105deg,#34d69a 0%,#31ce94 56%,#c9a14f 100%);color:#061b18;font-size:15px;font-weight:780;box-shadow:0 10px 28px #25ce8c20; }
+.request-cta svg { width:18px;height:18px;stroke-width:2.4; }
+.request-cta:hover:not(:disabled) { filter:brightness(1.06);transform:translateY(-1px); }
+.request-cta.waiting:disabled { color:#101921;opacity:.88;cursor:default; }
+.request-footnote { margin:-8px 2px 0;color:#8996aa;text-align:center;font-size:12px;line-height:1.5; }
+.request-error { margin:-10px 2px 0;color:#ff9b9b;text-align:center;font-size:12px;line-height:1.45; }
+.order-instructions { margin:13px 0;color:var(--ink);background:#f7f8fc;border-color:var(--line); }
+.order-instructions pre { color:var(--ink);border-color:var(--line); }
+@media(max-width:680px) {
+  #modal.request-confirmation { margin:auto;width:min(460px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 34px);border-radius:24px;padding:23px 19px 19px; }
+  .request-heading h2 { font-size:20px; }
+  .request-card { gap:17px; }
+  .request-row { grid-template-columns:minmax(78px,.8fr) minmax(0,1.2fr);font-size:13px; }
+}
+
 
 /* Lucky Exchange — Orbit surfaces */
 :root {

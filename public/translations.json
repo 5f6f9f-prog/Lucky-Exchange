@@ -1390,5 +1390,173 @@
     "Wallet-Prüfung",
     "Vérification du portefeuille",
     "Проверка кошелька"
+  ],
+  "Заявка отменена": [
+    "Request cancelled",
+    "Anfrage storniert",
+    "Demande annulée",
+    "Заявка отменена"
+  ],
+  "Заявка принята — можно оплачивать": [
+    "Request accepted — payment can proceed",
+    "Anfrage angenommen — Zahlung möglich",
+    "Demande acceptée — paiement possible",
+    "Заявка принята — можно оплачивать"
+  ],
+  "Оператор проверяет адрес кошелька перед передачей реквизитов.": [
+    "The operator is checking the wallet address before sharing payment instructions.",
+    "Das Team prüft die Wallet-Adresse, bevor Zahlungsanweisungen gesendet werden.",
+    "Un conseiller vérifie l’adresse du portefeuille avant d’envoyer les instructions de paiement.",
+    "Оператор проверяет адрес кошелька перед передачей реквизитов."
+  ],
+  "Проверка AML пройдена": [
+    "AML check passed",
+    "AML-Prüfung bestanden",
+    "Contrôle AML réussi",
+    "Проверка AML пройдена"
+  ],
+  "Менеджер подтвердит условия и отправит инструкции по заявке.": [
+    "The operator will confirm the terms and send instructions for this request.",
+    "Das Team bestätigt die Bedingungen und sendet Anweisungen zu dieser Anfrage.",
+    "Un conseiller confirmera les conditions et enverra les instructions pour cette demande.",
+    "Менеджер подтвердит условия и отправит инструкции по заявке."
+  ],
+  "Проверка AML пройдена. Менеджер готовит реквизиты. Этот экран обновится, когда инструкции появятся.": [
+    "The AML check passed. The operator is preparing the payment details. This screen will update when they are available.",
+    "Die AML-Prüfung ist bestanden. Das Team bereitet die Zahlungsdaten vor. Dieser Bildschirm wird aktualisiert, sobald sie vorliegen.",
+    "Le contrôle AML est réussi. Un conseiller prépare les coordonnées de paiement. Cet écran sera actualisé dès qu’elles seront disponibles.",
+    "Проверка AML пройдена. Менеджер готовит реквизиты. Этот экран обновится, когда инструкции появятся."
+  ],
+  "Проверка AML пройдена. Сверьте инструкции менеджера перед отправкой средств.": [
+    "The AML check passed. Review the operator’s instructions before sending funds.",
+    "Die AML-Prüfung ist bestanden. Prüfen Sie die Anweisungen des Teams, bevor Sie Geld senden.",
+    "Le contrôle AML est réussi. Vérifiez les instructions du conseiller avant d’envoyer des fonds.",
+    "Проверка AML пройдена. Сверьте инструкции менеджера перед отправкой средств."
+  ],
+  "Заявка отменена. Срок оплаты истёк или оператор закрыл заявку. Можно создать новую — курс пересчитается.": [
+    "Request cancelled. The payment window expired or the operator closed it. You can create a new request and recalculate the rate.",
+    "Anfrage storniert. Die Zahlungsfrist ist abgelaufen oder das Team hat die Anfrage geschlossen. Sie können eine neue Anfrage erstellen und den Kurs neu berechnen.",
+    "Demande annulée. Le délai de paiement a expiré ou un conseiller a clôturé la demande. Vous pouvez en créer une nouvelle et recalculer le taux.",
+    "Заявка отменена. Срок оплаты истёк или оператор закрыл заявку. Можно создать новую — курс пересчитается."
+  ],
+  "Нужно уточнить детали": [
+    "More information needed",
+    "Weitere Angaben erforderlich",
+    "Informations complémentaires requises",
+    "Нужно уточнить детали"
+  ],
+  "Оператор запросил дополнительную информацию. Напишите менеджеру, чтобы продолжить.": [
+    "The operator needs more information. Contact the manager to continue.",
+    "Das Team benötigt weitere Angaben. Kontaktieren Sie den Manager, um fortzufahren.",
+    "Un conseiller a besoin d’informations complémentaires. Contactez le responsable pour continuer.",
+    "Оператор запросил дополнительную информацию. Напишите менеджеру, чтобы продолжить."
+  ],
+  "Менеджер готовит реквизиты.": [
+    "The operator is preparing the payment details.",
+    "Das Team bereitet die Zahlungsdaten vor.",
+    "Un conseiller prépare les coordonnées de paiement.",
+    "Менеджер готовит реквизиты."
+  ],
+  "Ожидайте реквизиты": [
+    "Waiting for payment details",
+    "Bitte warten Sie auf die Zahlungsdaten",
+    "En attente des coordonnées de paiement",
+    "Ожидайте реквизиты"
+  ],
+  "Ожидайте менеджера": [
+    "Waiting for the operator",
+    "Bitte warten Sie auf das Team",
+    "En attente du conseiller",
+    "Ожидайте менеджера"
+  ],
+  "Ожидайте одобрения": [
+    "Waiting for approval",
+    "Warten auf die Freigabe",
+    "En attente de validation",
+    "Ожидайте одобрения"
+  ],
+  "Инструкции менеджера": [
+    "Payment instructions",
+    "Zahlungsanweisungen",
+    "Instructions de paiement",
+    "Инструкции менеджера"
+  ],
+  "Если реквизиты или сеть отличаются от согласованных, свяжитесь с менеджером до перевода.": [
+    "If the payment details or network differ from what was agreed, contact the operator before sending funds.",
+    "Wenn Zahlungsdaten oder Netzwerk von der Vereinbarung abweichen, kontaktieren Sie das Team, bevor Sie Geld senden.",
+    "Si les coordonnées de paiement ou le réseau diffèrent de ce qui a été convenu, contactez le conseiller avant tout transfert.",
+    "Если реквизиты или сеть отличаются от согласованных, свяжитесь с менеджером до перевода."
+  ],
+  "Экран обновится сам после решения оператора и сообщения с инструкциями.": [
+    "This screen updates automatically after the operator reviews the request and sends instructions.",
+    "Dieser Bildschirm wird automatisch aktualisiert, sobald das Team die Anfrage geprüft und Anweisungen gesendet hat.",
+    "Cet écran s’actualise automatiquement après l’examen de la demande et l’envoi des instructions par le conseiller.",
+    "Экран обновится сам после решения оператора и сообщения с инструкциями."
+  ],
+  "Инструкции выполнены": [
+    "Instructions followed",
+    "Anweisungen ausgeführt",
+    "Instructions suivies",
+    "Инструкции выполнены"
+  ],
+  "Отметка отправлена менеджеру. Он вручную проверит поступление.": [
+    "The confirmation was sent to the operator. They will verify the transfer manually.",
+    "Die Bestätigung wurde an das Team gesendet. Der Zahlungseingang wird manuell geprüft.",
+    "La confirmation a été envoyée au conseiller. Le transfert sera vérifié manuellement.",
+    "Отметка отправлена менеджеру. Он вручную проверит поступление."
+  ],
+  "Отправлено менеджеру": [
+    "Sent to the operator",
+    "An das Team gesendet",
+    "Envoyé au conseiller",
+    "Отправлено менеджеру"
+  ],
+  "Обмен завершён": [
+    "Exchange completed",
+    "Tausch abgeschlossen",
+    "Échange terminé",
+    "Обмен завершён"
+  ],
+  "Менеджер отметил заявку обработанной.": [
+    "The operator marked the request as complete.",
+    "Das Team hat die Anfrage als abgeschlossen markiert.",
+    "Le conseiller a marqué la demande comme terminée.",
+    "Менеджер отметил заявку обработанной."
+  ],
+  "Создать новую заявку": [
+    "Create a new request",
+    "Neue Anfrage erstellen",
+    "Créer une nouvelle demande",
+    "Создать новую заявку"
+  ],
+  "Открыть мои заявки": [
+    "View my requests",
+    "Meine Anfragen ansehen",
+    "Voir mes demandes",
+    "Открыть мои заявки"
+  ],
+  "Я выполнил инструкции": [
+    "I followed the instructions",
+    "Ich habe die Anweisungen befolgt",
+    "J’ai suivi les instructions",
+    "Я выполнил инструкции"
+  ],
+  "Оплата отмечена": [
+    "Payment confirmation",
+    "Zahlung bestätigt",
+    "Paiement signalé",
+    "Оплата отмечена"
+  ],
+  "Отправляем менеджеру…": [
+    "Sending to the operator…",
+    "Wird an das Team gesendet…",
+    "Envoi au conseiller…",
+    "Отправляем менеджеру…"
+  ],
+  "Сначала дождитесь одобрения AML и реквизитов менеджера": [
+    "Wait for AML approval and the operator’s payment instructions first",
+    "Warten Sie zuerst auf die AML-Freigabe und die Zahlungsanweisungen des Teams",
+    "Attendez d’abord la validation AML et les instructions de paiement du conseiller",
+    "Сначала дождитесь одобрения AML и реквизитов менеджера"
   ]
 }

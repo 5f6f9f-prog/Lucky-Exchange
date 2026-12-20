@@ -1,6 +1,6 @@
 # Bot welcome messages
 
-12 ready-to-use /start messages in English, German, French and Russian. The messages highlight the manual AML wallet check and invite customers to contact the manager. Set `WELCOME_VARIANT` to 1–12 in Railway.
+12 ready-to-use /start messages in English, German, French and Russian. The messages highlight the manual AML wallet check and invite customers to contact the manager. Set `WELCOME_VARIANT` to 1–12 in the bot's environment variables.
 
 ## 1
 

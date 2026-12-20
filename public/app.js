@@ -9,7 +9,7 @@ const names={exchange:'Обмен',aml:'Проверка кошелька',order
 const routeKinds={'crypto-card':['crypto','fiat'],'crypto-crypto':['crypto','crypto'],'crypto-cash':['crypto','fiat']};
 const routeDefaults={'crypto-card':['USDT','EUR'],'crypto-crypto':['USDT','BTC'],'crypto-cash':['USDT','EUR']};
 const modal=$('#modal'), mb=$('#modalBody');
-let tg=null, quoteTimer, quoteSeq=0, chartSeq=0, currentPage='exchange', modalKind='';
+let tg=null, quoteTimer, quoteSeq=0, chartSeq=0, currentPage='exchange', modalKind='', requestPollTimer=null, activeRequestOrder=null;
 const state={assets:[],from:'USDT',to:'EUR',route:'crypto-card',quote:null,version:'',busy:false,mode:'send',review:null,market:'BTC',days:1,orders:[],filter:'Все'};
 let favorites=[];
 try {favorites=JSON.parse(localStorage.getItem('lucky-favorites')||'[]');if(!Array.isArray(favorites)) favorites=[];} catch {}
@@ -34,12 +34,12 @@ async function api(path,data) {
   return obj;
 }
 function openSheet(title,kind) {
-  modalKind=kind;$('#modalTitle').textContent=title;mb.replaceChildren();
+  modal.classList.remove('request-confirmation');modalKind=kind;$('#modalTitle').textContent=title;mb.replaceChildren();
   if(!modal.open) modal.showModal();
 }
 $('#closeModal').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
-modal.addEventListener('close',()=>{modalKind='';});
+modal.addEventListener('close',()=>{modalKind='';modal.classList.remove('request-confirmation');activeRequestOrder=null;if(requestPollTimer){clearInterval(requestPollTimer);requestPollTimer=null;}});
 function page(name) {
   if(!names[name]) return;
   currentPage=name;
@@ -285,7 +285,8 @@ function renderReview() {
       const o=await api('orders',{...d,serviceType:state.route,quoteId:q.quoteId,requestKey:r.key,version:state.version});
       state.quote=null;state.review=null;updateTTL();
       setMessage('Заявка '+o.id+' создана.','success');
-      modal.close();page('orders');await loadOrders(o.id);
+      showRequestConfirmation({...o,amount:q.amount,result:q.result,from:q.from,to:q.to,serviceType:state.route,
+        sourceNetwork:d.sourceNetwork,network:d.network,payout:d.payout,cashLocation:d.cashLocation,amlStatus:'pending',paymentInstructions:[]});
       tg?.HapticFeedback?.notificationOccurred('success');
     } catch(err) {if($('#reviewError')) $('#reviewError').textContent=err.message;}
     finally {state.busy=false;updateTTL();if($('#reviewForm')) validate();}
@@ -314,6 +315,72 @@ function amlText(status) {
   const labels={pending:['Pending','Ausstehend','En attente','Ожидает проверки'],review:['In review','In Prüfung','En cours d’examen','На проверке'],
     approved:['Approved','Freigegeben','Approuvé','Одобрена'],rejected:['Not approved','Nicht freigegeben','Non approuvé','Не одобрена']};
   return window.LuckyLocale?.pick(...(labels[status]||labels.pending))||'Pending';
+}
+const l10n=value=>window.LuckyLocale?.translate(value)||value;
+function requestDetailsRows(o) {
+  const rows=[
+    [l10n('Заявка'),'#'+o.id],
+    [l10n('Отдаёте'),fmt(o.amount)+' '+o.from],
+    [l10n('Получаете'),fmt(o.result)+' '+o.to]
+  ];
+  const networks=[o.sourceNetwork,o.network].filter(Boolean);
+  if(networks.length) rows.push([l10n('Сеть'),networks.join(' → ')]);
+  if(o.payout) rows.push([l10n('Способ получения'),[o.payout,o.cashLocation].filter(Boolean).join(' · ')]);
+  return rows;
+}
+function requestView(o) {
+  const instructions=Array.isArray(o.paymentInstructions)?o.paymentInstructions:[];
+  if(o.status==='Отменена') return {kind:'cancelled',title:'Заявка отменена',body:'Срок оплаты истёк или оператор закрыл заявку. Можно создать новую — курс пересчитается.',cta:'Создать новую заявку'};
+  if(o.status==='Обработана') return {kind:'done',title:'Обмен завершён',body:'Менеджер отметил заявку обработанной.',cta:'Открыть мои заявки'};
+  if(o.status==='Уточнение данных') return {kind:'attention',title:'Нужно уточнить детали',body:'Оператор запросил дополнительную информацию. Напишите менеджеру, чтобы продолжить.',cta:'Связаться с менеджером'};
+  if(o.paymentConfirmedAt) return {kind:'approved',title:'Инструкции выполнены',body:'Отметка отправлена менеджеру. Он вручную проверит поступление.',cta:'Отправлено менеджеру'};
+  if(o.status==='Ожидает оплаты'&&instructions.length) return {kind:'approved',title:'Заявка принята — можно оплачивать',body:'Проверка AML пройдена. Сверьте инструкции менеджера перед отправкой средств.',cta:'Я выполнил инструкции'};
+  if(o.status==='Ожидает оплаты') return {kind:'approved',title:'Проверка AML пройдена',body:'Менеджер готовит реквизиты. Этот экран обновится, когда инструкции появятся.',cta:'Ожидайте реквизиты'};
+  if(o.amlStatus==='approved') return {kind:'approved',title:'Проверка AML пройдена',body:'Менеджер подтвердит условия и отправит инструкции по заявке.',cta:'Ожидайте менеджера'};
+  return {kind:'pending',title:'Заявка принята',body:'Оператор проверяет адрес кошелька перед передачей реквизитов.',cta:'Ожидайте одобрения'};
+}
+function renderRequestConfirmation(o) {
+  const view=requestView(o), instructions=Array.isArray(o.paymentInstructions)?o.paymentInstructions:[];
+  const rows=requestDetailsRows(o).map(([label,value])=>`<div class="request-row"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('');
+  const instructionMarkup=instructions.length?`<section class="request-instructions"><h3>${esc(l10n('Инструкции менеджера'))}</h3>${instructions.map(item=>`<pre>${esc(item.text)}</pre>`).join('')}</section>`:'';
+  const note=instructions.length?l10n('Если реквизиты или сеть отличаются от согласованных, свяжитесь с менеджером до перевода.'):l10n('Экран обновится сам после решения оператора и сообщения с инструкциями.');
+  const clickable=['cancelled','done','attention'].includes(view.kind)||(view.kind==='approved'&&instructions.length&&!o.paymentConfirmedAt);
+  mb.innerHTML=`<section class="request-card" aria-live="polite">
+    <div class="request-heading"><span class="request-dot ${esc(view.kind)}"></span><div><h2>${esc(l10n(view.title))}</h2><p>${esc(l10n(view.body))}</p></div></div>
+    <div class="request-details">${rows}</div>
+    ${instructionMarkup}
+    <button class="request-cta ${clickable?'':'waiting'}" id="requestAction" ${clickable?'':'disabled'}>${esc(l10n(view.cta))}${clickable?' '+icon('arrow'):''}</button>
+    <p id="requestError" class="request-error" role="status" hidden></p>
+    <p class="request-footnote">${esc(note)}</p>
+  </section>`;
+  $('#requestAction').onclick=async()=>{
+    if(view.kind==='cancelled'){modal.close();page('exchange');return;}
+    if(view.kind==='done'){modal.close();page('orders');return;}
+    if(view.kind==='attention'){modal.close();page('support');$('#supportText').value='Вопрос по заявке '+o.id+': ';return;}
+    const button=$('#requestAction');button.disabled=true;button.textContent=l10n('Отправляем менеджеру…');
+    try {
+      const result=await api('orders/'+encodeURIComponent(o.id)+'/payment-confirmed',{});
+      activeRequestOrder={...activeRequestOrder,paymentConfirmedAt:result.paymentConfirmedAt};
+      renderRequestConfirmation(activeRequestOrder);
+      tg?.HapticFeedback?.notificationOccurred('success');
+    } catch(error) {button.disabled=false;button.textContent=l10n(view.cta);const message=$('#requestError');message.textContent=error.message;message.hidden=false;}
+  };
+}
+function showRequestConfirmation(order) {
+  activeRequestOrder=order;
+  openSheet('','request');modal.classList.add('request-confirmation');renderRequestConfirmation(order);
+  const poll=async()=>{
+    if(!modal.open||modalKind!=='request'||document.hidden) return;
+    try {
+      const response=await api('orders');
+      const latest=response.orders.find(item=>item.id===activeRequestOrder?.id);
+      if(latest&&JSON.stringify(latest)!==JSON.stringify(activeRequestOrder)) {
+        activeRequestOrder=latest;renderRequestConfirmation(latest);
+      }
+    } catch {}
+  };
+  if(requestPollTimer) clearInterval(requestPollTimer);
+  requestPollTimer=setInterval(poll,5000);
 }
 function statusClass(s) {return s==='Обработана'?'done':s==='Отменена'?'cancelled':'';}
 function statusBadge(s) {return '<span class="status '+statusClass(s)+'">'+esc(s)+'</span>';}
@@ -371,13 +438,21 @@ function orderDetails(o) {
     ${o.paymentExpiresAt&&o.status==='Ожидает оплаты'?`<div class="quote-line"><span>Оплатить до</span><strong>${esc(date(o.paymentExpiresAt))}</strong></div>`:''}
     ${o.network?`<div class="quote-line"><span>Сеть</span><strong>${esc(o.network)}</strong></div>`:''}
     <div class="quote-line"><span>Отправка</span><strong>${esc(o.method)}</strong></div>
+    ${o.paymentConfirmedAt?`<div class="quote-line"><span>${esc(l10n('Оплата отмечена'))}</span><strong>${esc(date(o.paymentConfirmedAt))}</strong></div>`:''}
   </div>
+  ${(o.paymentInstructions||[]).length?`<section class="order-instructions"><h3>${esc(l10n('Инструкции менеджера'))}</h3>${o.paymentInstructions.map(item=>`<pre>${esc(item.text)}</pre>`).join('')}</section>`:''}
   ${o.status==='На рассмотрении'?'<p class="modal-note">Перед оплатой оператор вручную проверит криптокошелёк. Не отправляйте средства до подтверждения AML-проверки и получения инструкций.</p>':o.status==='Ожидает оплаты'?'<p class="modal-note">Проверка AML пройдена. Сначала дождитесь сообщения оператора с реквизитами и не переводите деньги заранее.</p>':o.status==='Отменена'?'<p class="modal-note">'+((events.at(-1)?.actor==='user')?'Вы сами отменили заявку. Можно создать новую.':'Истёк срок оплаты или оператор закрыл заявку. Можно создать новую — курс пересчитается.')+'</p>':''}
   ${o.cashLocation?'<p class="hint">Город: '+esc(o.cashLocation)+'</p>':''}
   <div class="timeline">${events.map(e=>'<div><strong>'+esc(e.status)+'</strong><div class="hint">'+esc(date(e.at))+'</div></div>').join('')}</div>
   <div class="modal-actions"><button class="secondary" id="orderHelp">Поддержка</button>
+  ${o.status==='Ожидает оплаты'&&(o.paymentInstructions||[]).length&&!o.paymentConfirmedAt?`<button class="primary" id="confirmPayment">${esc(l10n('Я выполнил инструкции'))}</button>`:''}
   ${['На рассмотрении','Уточнение данных'].includes(o.status)?'<button class="secondary" id="cancelOrder">Отменить</button>':''}</div>`;
   $('#orderHelp').onclick=()=>{modal.close();page('support');$('#supportText').value='Вопрос по заявке '+o.id+': ';};
+  if($('#confirmPayment')) $('#confirmPayment').onclick=async()=>{
+    const button=$('#confirmPayment');button.disabled=true;
+    try {await api('orders/'+encodeURIComponent(o.id)+'/payment-confirmed',{});await loadOrders(o.id);}
+    catch(error){button.disabled=false;setMessage(error.message,'error');}
+  };
   if($('#cancelOrder')) $('#cancelOrder').onclick=()=>{
     openSheet('Отменить заявку?','cancel');
     mb.innerHTML='<p class="modal-note">Заявка '+esc(o.id)+' будет отменена.</p><div class="modal-actions"><button id="confirmCancel" class="primary">Отменить заявку</button><button id="keepOrder" class="secondary">Назад</button></div><p id="cancelError" role="status"></p>';

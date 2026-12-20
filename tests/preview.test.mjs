@@ -40,3 +40,17 @@ test('wallet check page opens AML Rescan as a third-party service',()=>{
     assert.ok(values.every(value=>typeof value==='string'&&value.trim()),`empty translation for ${key}`);
   }
 });
+
+test('request confirmation waits for AML, then reveals manager instructions',()=>{
+  const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
+  const translations=JSON.parse(readFileSync(new URL('../public/translations.json',import.meta.url),'utf8'));
+  assert.match(app,/showRequestConfirmation/);
+  assert.match(app,/setInterval\(poll,5000\)/);
+  assert.match(app,/paymentInstructions/);
+  assert.match(server,/linkedOrder\s*&&\s*linkedOrder\.status==='Ожидает оплаты'\s*&&\s*linkedOrder\.amlStatus==='approved'/);
+  assert.match(server,/payment-confirmed/);
+  for(const key of ['Заявка принята','Ожидайте одобрения','Инструкции менеджера','Я выполнил инструкции']) {
+    assert.equal(translations[key]?.length,4,`translation count for ${key}`);
+  }
+});

@@ -9,7 +9,7 @@ test('API validates consent, isolates orders and deduplicates retries',async()=>
   const dir=mkdtempSync(path.join(tmpdir(),'lucky-test-'));
   const proc=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{
     ...process.env,PORT:'0',HOST:'127.0.0.1',BOT_TOKEN:'',MINI_APP_URL:'',MANAGER_CHAT_ID:'',
-    DEMO_MODE:'true',PRICE_MODE:'static',DATA_DIR:dir
+    PRICE_MODE:'static',DATA_DIR:dir
   },stdio:['ignore','pipe','pipe']});
   try {
     const port=await new Promise((resolve,reject)=>{
@@ -39,6 +39,8 @@ test('API validates consent, isolates orders and deduplicates retries',async()=>
     const created=await call('orders',order);assert.equal(created.status,201);
     const retry=await call('orders',order);assert.equal(retry.data.id,created.data.id);
     assert.equal((await call('orders')).data.orders.length,1);
+    const prematurePayment=await call('orders/'+created.data.id+'/payment-confirmed',{});
+    assert.equal(prematurePayment.status,400,'payment confirmation stays locked until AML approval and manager instructions');
     assert.equal((await call('orders',undefined,false)).data.orders.length,0);
     const reverse=await call('quote',{from:'RUB',to:'USDT',amount:100,mode:'receive'});
     assert.equal(reverse.status,200);assert.ok(reverse.data.result>=100);

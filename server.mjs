@@ -156,7 +156,7 @@ const server=http.createServer(async(req,res)=>{
         consent(user,b.offer,b.privacy);
         db.orders.push(order);
         const routeLabel=translate(({ 'crypto-card':'Крипто → карта','crypto-crypto':'Крипто → крипто','crypto-cash':'Крипто → наличные'})[order.serviceType],order.language);
-        enqueue('NEW REQUEST #'+order.id+'\nUser: '+user+'\nRoute: '+routeLabel+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nSource wallet: '+(order.sourceAddress||'—')+'\nSource network: '+(order.sourceNetwork||'—')+'\nCity: '+(order.cashLocation||'—')+'\nNetwork: '+(order.network||'—')+'\nAddress: '+(order.destination||'—')+'\nTag: '+(order.memo||'—')+'\nSending: '+b.method+'\nReceiving: '+(order.payout||'—')+'\nAML: pending · /aml '+order.id+' review. Approve before sending payment details.',user,null,order.id);
+        enqueue('NEW REQUEST #'+order.id+'\nUser: '+user+'\nRoute: '+routeLabel+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nSource wallet: '+(order.sourceAddress||'—')+'\nSource network: '+(order.sourceNetwork||'—')+'\nCity: '+(order.cashLocation||'—')+'\nNetwork: '+(order.network||'—')+'\nAddress: '+(order.destination||'—')+'\nTag: '+(order.memo||'—')+'\nSending: '+b.method+'\nReceiving: '+(order.payout||'—')+'\nAML: pending · /aml '+order.id+' review. Approve before sending payment details. After AML approval, set /status '+order.id+' 2, then reply to this message with the payment instructions. They will appear in the customer mini app.',user,null,order.id);
         const userCopy=botCopy[order.language];
         enqueue(userCopy.orderAccepted+'\n'+userCopy.orderLabel+' #'+order.id+' · '+q.amount+' '+q.from+'\n\n'+userCopy.orderAcceptedBody,user,user);
         save(); quotes.delete(b.quoteId);
@@ -173,6 +173,17 @@ const server=http.createServer(async(req,res)=>{
         enqueue(userCopy.orderCancelled+'\n'+userCopy.orderLabel+' #'+order.id+' · '+order.amount+' '+order.from+'\n\n'+userCopy.userCancelled,order.userId,order.userId);
         save();
         return json(res,200,{id:order.id,status:order.status,events:order.events});
+      }
+      const paymentConfirmMatch=p.match(/^\/api\/orders\/([A-F0-9]{10})\/payment-confirmed$/);
+      if (req.method==='POST' && paymentConfirmMatch) {
+        const order=db.orders.find(o=>o.id===paymentConfirmMatch[1] && o.userId===user);
+        if (!order) throw Error('Заявка не найдена');
+        if (order.status!=='Ожидает оплаты' || order.amlStatus!=='approved' || !(order.paymentInstructions||[]).length) throw Error('Сначала дождитесь одобрения AML и реквизитов менеджера');
+        if (order.paymentConfirmedAt) return json(res,200,{id:order.id,paymentConfirmedAt:order.paymentConfirmedAt});
+        order.paymentConfirmedAt=now();
+        enqueue('PAYMENT CONFIRMATION #'+order.id+'\nUser: '+user+'\n'+order.amount+' '+order.from+' → '+order.result+' '+order.to+'\nThe customer says they followed the payment instructions. Please verify the transfer manually.',user,null,order.id);
+        save();
+        return json(res,200,{id:order.id,paymentConfirmedAt:order.paymentConfirmedAt});
       }
       if (req.method==='POST' && p==='/api/support') {
         const b=await body(req), msg=typeof b.message==='string'?b.message.trim():'';
@@ -329,7 +340,18 @@ async function handleUpdate(u) {
     if (recipient && pendingOrder && pendingOrder.amlStatus!=='approved') {
       return send(chat,'Payment details are blocked until AML is approved. Complete the manual wallet review with /aml '+pendingOrder.id+' review, then /aml '+pendingOrder.id+' approved.');
     }
-    if (recipient) await send(recipient,'Manager: '+m.text);
+    if (recipient) {
+      if (linkedOrder && linkedOrder.status==='Ожидает оплаты' && linkedOrder.amlStatus==='approved' && !linkedOrder.paymentConfirmedAt) {
+        const instruction=String(m.text).trim().slice(0,1500);
+        if (instruction) {
+          linkedOrder.paymentInstructions ||= [];
+          linkedOrder.paymentInstructions.push({text:instruction,at:now()});
+          linkedOrder.paymentInstructions=linkedOrder.paymentInstructions.slice(-20);
+          save();
+        }
+      }
+      await send(recipient,'Manager: '+m.text);
+    }
     return;
   }
   if (m.chat.type!=='private') return;
