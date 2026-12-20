@@ -10,6 +10,13 @@ import {language,translate,botCopy,commandsFor,welcomes,legal} from './locale.mj
 import {card,escapeHtml,navigation,languageKeyboard,backKeyboard,uiLabels,welcomeCaption,welcomeForm} from './bot-ui.mjs';
 
 validateConfig();
+const pausedCopy={
+  en:'Exchange and requests are currently disabled. To activate them, the full development fee must be paid and setup completed.',
+  de:'Umtausch und Anfragen sind derzeit deaktiviert. Für die Freischaltung muss die vollständige Entwicklungsgebühr bezahlt und die Einrichtung abgeschlossen werden.',
+  fr:'Les échanges et les demandes sont actuellement désactivés. Leur activation nécessite le paiement intégral du développement et la fin de la configuration.',
+  ru:'Обмен и заявки сейчас отключены. Для включения необходимо оплатить полную стоимость разработки и завершить настройку.'
+};
+const pausedText=lang=>pausedCopy[language(lang)];
 const root=path.dirname(fileURLToPath(import.meta.url));
 const dataDir=process.env.DATA_DIR?path.resolve(process.env.DATA_DIR):path.join(root,'data');
 mkdirSync(dataDir,{recursive:true,mode:0o700});
@@ -41,7 +48,7 @@ function amlLabel(state,lang='en') {
 }
 
 function enqueue(text,userId,chat=null,orderId=null) {
-  if (!config.token) return;
+  if (!config.token || !config.manager) return;
   db.outbox.push({id:id(),text,userId,chat,orderId,created:now()});
 }
 function json(res,status,obj) {
@@ -103,6 +110,8 @@ const server=http.createServer(async(req,res)=>{
           if (!allowed.has(req.headers.origin)) return json(res,403,{error:'Недопустимый источник'});
         }
       }
+      if (req.method==='GET' && p==='/api/status') return json(res,200,{exchangeEnabled:config.exchangeEnabled,notice:pausedText(req.headers['x-lucky-language'])});
+      if (!config.exchangeEnabled && req.method==='POST' && ['/api/quote','/api/orders'].includes(p)) return json(res,503,{error:pausedText(req.headers['x-lucky-language'])});
       if (req.method==='GET' && p==='/api/market/chart') {
         const code=url.searchParams.get('code'), days=Number(url.searchParams.get('days'));
         return json(res,200,await priceChart(code,days,config.priceMode,config.priceKey));
@@ -188,7 +197,7 @@ const server=http.createServer(async(req,res)=>{
       if (req.method==='POST' && p==='/api/support') {
         const b=await body(req), msg=typeof b.message==='string'?b.message.trim():'';
         if (msg.length<3 || msg.length>1500) throw Error('Введите сообщение от 3 до 1500 символов');
-        if (!config.token) return json(res,503,{error:'Поддержка сейчас недоступна'});
+        if (!config.token || !config.manager) return json(res,503,{error:'Поддержка сейчас недоступна'});
         enqueue('Обращение пользователя '+user+'\n'+msg,user);save();
         return json(res,200,{ok:true});
       }
@@ -351,7 +360,7 @@ async function handleUpdate(u) {
   }
   if (m.chat.type!=='private') return;
   if (cmd==='language') return sendCard(chat,copy.language,copy.choose,languageKeyboard(lang));
-  if (cmd==='help') return send(chat,copy.helpText,{parse_mode:'HTML',reply_markup:appButton(lang)});
+  if (cmd==='help') return send(chat,config.exchangeEnabled?copy.helpText:pausedText(lang)+'\n\n/manager\n/language\n/about',{parse_mode:'HTML',reply_markup:appButton(lang)});
   if (cmd==='support') return sendCard(chat,uiLabels(lang).help,copy.supportHint,backKeyboard(lang));
   if (cmd==='start' || cmd==='exchange') {
     db.languages[uid]=lang;save();
@@ -359,9 +368,9 @@ async function handleUpdate(u) {
       await telegram('setChatMenuButton',{chat_id:m.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}});
     } catch { console.error('Could not update chat button'); }
     const variant=Math.min(welcomes.length,Math.max(1,Math.trunc(Number(process.env.WELCOME_VARIANT))||1))-1;
-    return sendWelcome(chat,lang,welcomes[variant][lang]);
+    return sendWelcome(chat,lang,config.exchangeEnabled?welcomes[variant][lang]:pausedText(lang));
   }
-  if (cmd==='about') return sendCard(chat,uiLabels(lang).about,copy.about,backKeyboard(lang));
+  if (cmd==='about') return sendCard(chat,uiLabels(lang).about,config.exchangeEnabled?copy.about:pausedText(lang),backKeyboard(lang));
   if (cmd==='offer' || cmd==='privacy') return sendLongText(chat,documentText(cmd,lang));
   if (cmd==='consent') return send(chat,copy.consent+' '+DOC_VERSION,{reply_markup:{inline_keyboard:[[{text:copy.accept,callback_data:'accept_documents:'+DOC_VERSION}]]}});
   if (cmd==='orders') {
@@ -371,8 +380,9 @@ async function handleUpdate(u) {
       escapeHtml(o.amount+' '+o.from+' → '+o.result+' '+o.to)+'\n'+escapeHtml(copy.aml+': '+amlLabel(o.amlStatus||'pending',lang)));
     return send(chat,'<b>'+escapeHtml(copy.status)+'</b>\n\n'+lines.join('\n\n'),{parse_mode:'HTML',reply_markup:backKeyboard(lang)});
   }
-  if (cmd==='manager') return sendCard(chat,uiLabels(lang).help,copy.message,backKeyboard(lang));
+  if (cmd==='manager') return sendCard(chat,uiLabels(lang).help,config.manager?copy.message:pausedText(lang),backKeyboard(lang));
   if (cmd) return send(chat,copy.commands,{reply_markup:appButton(lang)});
+  if (!config.manager) return send(chat,pausedText(lang),{reply_markup:appButton(lang)});
   enqueue('Message from '+uid+'\n'+m.text.slice(0,1500),uid);save();
   return send(chat,copy.queued);
 }
