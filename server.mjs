@@ -446,6 +446,14 @@ function expirePayments() {
 setInterval(expirePayments,15000).unref();
 server.listen(config.port,config.host,()=>{
   console.log('Lucky Exchange: http://'+config.host+':'+server.address().port);
-  if (config.token) {poll();setInterval(flush,3000).unref();}
+  if (config.token) {
+    telegram('getMe').then(me=>{
+      if (me.username?.toLowerCase()!=='lucky_exch_bot_bot') {
+        console.warn('Bot polling disabled: BOT_TOKEN belongs to @'+(me.username||'unknown')+'. Expected @lucky_exch_bot_bot.');
+        return;
+      }
+      poll();setInterval(flush,3000).unref();
+    }).catch(()=>console.error('Bot polling disabled: could not verify BOT_TOKEN.'));
+  }
 });
 
