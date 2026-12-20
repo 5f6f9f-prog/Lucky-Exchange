@@ -1,137 +1,219 @@
-# Lucky Exchange — welcome messages
+# Bot welcome messages
 
-12 ready-to-use welcome messages in English, German and French. Set `WELCOME_VARIANT` to 1–12 in Railway to select the message shown by /start. Each message uses the localized mini-app and manager buttons.
-
-Button labels: EN · Open mini app / Contact a manager; DE · Mini-App öffnen / Team kontaktieren; FR · Ouvrir la mini-app / Contacter un conseiller.
+12 ready-to-use /start messages in English, German, French and Russian. The messages highlight the manual AML wallet check and invite customers to contact the manager. Set `WELCOME_VARIANT` to 1–12 in Railway.
 
 ## 1
 
-**EN**  
-Welcome to Lucky Exchange. Compare currency pairs, calculate an indicative rate and send a request to our team. Requests may require an AML review before any operation is agreed.
+### English
 
-**DE**  
-Willkommen bei Lucky Exchange. Vergleichen Sie Währungspaare, berechnen Sie einen Richtkurs und senden Sie eine Anfrage an unser Team. Vor der Vereinbarung eines Vorgangs kann eine AML-Prüfung erforderlich sein.
+Welcome to Lucky Exchange. Request crypto to card, cash or another crypto. Every sending wallet is manually checked for AML before payment details are shared. Questions? Message our manager.
 
-**FR**  
-Bienvenue chez Lucky Exchange. Comparez les paires de devises, calculez un taux indicatif et envoyez une demande à notre équipe. Une vérification LCB-FT peut être nécessaire avant de convenir d’une opération.
+### Deutsch
+
+Willkommen bei Lucky Exchange. Tauschen Sie Krypto gegen Karte, Bargeld oder andere Krypto. Jede Absender-Wallet wird vor Zahlungsdaten manuell auf AML geprüft. Fragen? Schreiben Sie dem Team.
+
+### Français
+
+Bienvenue chez Lucky Exchange. Demandez un échange crypto vers carte, espèces ou autre crypto. Chaque portefeuille d’envoi est contrôlé manuellement avant les modalités de paiement. Des questions ? Écrivez au conseiller.
+
+### Русский
+
+Добро пожаловать в Lucky Exchange. Крипта на карту, наличные или другую крипту. Оператор вручную проверит кошелёк по AML до отправки реквизитов. Есть вопросы? Напишите менеджеру.
 
 ## 2
 
-**EN**  
-Your exchange desk is ready. Choose what to send and receive, then review the details with a manager. AML checks may be requested during review.
+### English
 
-**DE**  
-Ihr Umtauschbereich ist bereit. Wählen Sie die Währungen und prüfen Sie die Angaben mit dem Team. Während der Prüfung können AML-Nachweise angefordert werden.
+Start with a pair and an amount. We manually review the sending wallet for AML before the next step. Ask the manager if anything is unclear.
 
-**FR**  
-Votre espace d’échange est prêt. Choisissez les devises et vérifiez les détails avec un conseiller. Des justificatifs LCB-FT peuvent être demandés.
+### Deutsch
+
+Wählen Sie Währungspaar und Betrag. Vor dem nächsten Schritt prüft das Team die Absender-Wallet manuell auf AML. Bei Fragen hilft der Manager.
+
+### Français
+
+Choisissez une paire et un montant. Le portefeuille d’envoi est contrôlé manuellement avant la suite. Le conseiller répond à vos questions.
+
+### Русский
+
+Выберите пару и сумму. До следующего шага оператор вручную проверит кошелёк отправки по AML. Если что-то непонятно, спросите менеджера.
 
 ## 3
 
-**EN**  
-Explore Lucky Exchange in the mini app. Check the pair, network and estimated amount in one place. Our team reviews requests and explains any AML requirements.
+### English
 
-**DE**  
-Entdecken Sie Lucky Exchange in der Mini-App. Prüfen Sie Paar, Netzwerk und geschätzten Betrag an einem Ort. Unser Team prüft Anfragen und erklärt mögliche AML-Anforderungen.
+Check the indicative rate in the mini app. Do not send funds until the wallet review is approved and the manager confirms the instructions.
 
-**FR**  
-Découvrez Lucky Exchange dans la mini-app. Vérifiez la paire, le réseau et le montant estimé au même endroit. Notre équipe examine les demandes et explique les exigences LCB-FT.
+### Deutsch
+
+Prüfen Sie den Richtkurs in der Mini-App. Senden Sie kein Geld, bevor die Wallet-Prüfung bestätigt ist und das Team die Anweisungen sendet.
+
+### Français
+
+Consultez le taux indicatif dans la mini-app. N’envoyez pas de fonds avant la validation du portefeuille et les instructions du conseiller.
+
+### Русский
+
+Посмотрите ориентировочный курс в мини-приложении. Не переводите средства до AML-проверки кошелька и сообщения менеджера.
 
 ## 4
 
-**EN**  
-Start with a rate estimate. Select your currencies and submit a request for review. A manager will confirm the terms and any required compliance checks.
+### English
 
-**DE**  
-Beginnen Sie mit einer Kursschätzung. Wählen Sie Ihre Währungen und senden Sie eine Anfrage zur Prüfung. Das Team bestätigt die Bedingungen und erforderliche Compliance-Prüfungen.
+Card, cash or crypto. Choose how you want to receive funds and send a request. The wallet AML check happens before payment details are shared.
 
-**FR**  
-Commencez par une estimation du taux. Choisissez vos devises et envoyez une demande. Un conseiller confirme les conditions et les vérifications de conformité nécessaires.
+### Deutsch
+
+Karte, Bargeld oder Krypto. Wählen Sie den Auszahlungsweg und senden Sie eine Anfrage. Die Wallet wird vor Zahlungsdaten manuell auf AML geprüft.
+
+### Français
+
+Carte, espèces ou crypto. Choisissez votre mode de réception et envoyez une demande. Le contrôle AML du portefeuille précède les modalités de paiement.
+
+### Русский
+
+Карта, наличные или крипта. Выберите способ получения и отправьте заявку. AML-проверка кошелька проходит до отправки реквизитов.
 
 ## 5
 
-**EN**  
-Need to compare crypto and fiat? Open the calculator, choose a pair and review the estimate. Requests are subject to manual review, including AML where required.
+### English
 
-**DE**  
-Möchten Sie Krypto und Fiat vergleichen? Öffnen Sie den Rechner, wählen Sie ein Paar und prüfen Sie die Schätzung. Anfragen werden bei Bedarf manuell auf AML geprüft.
+Your wallet address is part of the request so our operator can review it. Never send a seed phrase, password or private key.
 
-**FR**  
-Besoin de comparer crypto et devises classiques ? Ouvrez le calculateur, choisissez une paire et consultez l’estimation. Les demandes font l’objet d’un examen manuel, y compris LCB-FT si nécessaire.
+### Deutsch
+
+Ihre Wallet-Adresse wird für die manuelle Prüfung angegeben. Senden Sie niemals Seed-Phrase, Passwort oder privaten Schlüssel.
+
+### Français
+
+Votre adresse de portefeuille sert au contrôle manuel. N’envoyez jamais de phrase de récupération, mot de passe ou clé privée.
+
+### Русский
+
+Адрес кошелька нужен для ручной AML-проверки. Не отправляйте seed-фразу, пароль или приватный ключ.
 
 ## 6
 
-**EN**  
-Welcome aboard. Lucky Exchange brings your rate calculation and request history together. Our team reviews each request and may ask for additional information for AML checks.
+### English
 
-**DE**  
-Willkommen. Bei Lucky Exchange finden Sie Kursberechnung und Anfragenverlauf an einem Ort. Unser Team prüft jede Anfrage und kann weitere Angaben für AML-Prüfungen anfordern.
+A manager checks the wallet for AML before payment. You will receive a status update when the review is complete.
 
-**FR**  
-Bienvenue. Lucky Exchange réunit calcul et historique des demandes. Notre équipe examine chaque demande et peut demander des informations supplémentaires pour les contrôles LCB-FT.
+### Deutsch
+
+Das Team prüft die Wallet vor der Zahlung manuell auf AML. Nach der Prüfung erhalten Sie eine Statusmeldung.
+
+### Français
+
+Le conseiller vérifie manuellement le portefeuille avant le paiement. Vous recevrez une mise à jour après le contrôle.
+
+### Русский
+
+Перед оплатой оператор вручную проверит кошелёк по AML. После проверки вы получите уведомление о статусе.
 
 ## 7
 
-**EN**  
-Choose a pair, check the network, and send your request. A manager will review the details and explain the next steps, including any AML checks.
+### English
 
-**DE**  
-Wählen Sie ein Paar, prüfen Sie das Netzwerk und senden Sie Ihre Anfrage. Das Team erläutert die nächsten Schritte einschließlich möglicher AML-Prüfungen.
+Review the network and sending address carefully. A manager can answer questions about the wallet check and exchange terms.
 
-**FR**  
-Choisissez une paire, vérifiez le réseau et envoyez votre demande. Un conseiller explique les étapes suivantes, y compris les contrôles LCB-FT éventuels.
+### Deutsch
+
+Prüfen Sie Netzwerk und Absenderadresse. Das Team beantwortet Fragen zur AML-Prüfung und zu den Umtauschbedingungen.
+
+### Français
+
+Vérifiez le réseau et l’adresse d’envoi. Le conseiller répond aux questions sur le contrôle AML et les conditions.
+
+### Русский
+
+Внимательно проверьте сеть и адрес отправки. Менеджер ответит на вопросы об AML-проверке и условиях обмена.
 
 ## 8
 
-**EN**  
-Lucky Exchange is your place to request a currency exchange. View an estimate and contact our team directly. Never share seed phrases or card details in chat.
+### English
 
-**DE**  
-Bei Lucky Exchange können Sie einen Währungsumtausch anfragen. Sehen Sie eine Schätzung und kontaktieren Sie unser Team. Teilen Sie im Chat keine Seed-Phrasen oder Kartendaten.
+Need a cash pickup or card payout? Tell us the preferred option. The sending wallet must pass manual AML review first.
 
-**FR**  
-Lucky Exchange vous permet de demander un échange de devises. Consultez une estimation et contactez notre équipe. Ne partagez aucune phrase de récupération ni donnée de carte dans le chat.
+### Deutsch
+
+Bargeldabholung oder Kartenauszahlung? Teilen Sie Ihren Wunsch mit. Zuerst muss die Absender-Wallet die manuelle AML-Prüfung bestehen.
+
+### Français
+
+Retrait en espèces ou versement sur carte ? Indiquez votre préférence. Le portefeuille d’envoi doit d’abord passer le contrôle AML manuel.
+
+### Русский
+
+Нужны наличные или перевод на карту? Укажите удобный вариант. Сначала кошелёк отправки проходит ручную AML-проверку.
 
 ## 9
 
-**EN**  
-Before you exchange, review the details. Use the mini app to calculate an estimate and submit a request. AML review may be required before terms are confirmed.
+### English
 
-**DE**  
-Prüfen Sie vor dem Umtausch die Angaben. Berechnen Sie in der Mini-App eine Schätzung und senden Sie eine Anfrage. Vor der Bestätigung kann eine AML-Prüfung nötig sein.
+If a detail is wrong, contact the manager before payment. Do not send funds until the wallet review is approved.
 
-**FR**  
-Avant l’échange, vérifiez les détails. Utilisez la mini-app pour calculer une estimation et envoyer une demande. Une vérification LCB-FT peut précéder la confirmation des conditions.
+### Deutsch
+
+Ist eine Angabe falsch, kontaktieren Sie das Team vor der Zahlung. Senden Sie kein Geld vor der AML-Freigabe.
+
+### Français
+
+Une information est incorrecte ? Contactez le conseiller avant le paiement. N’envoyez pas de fonds avant la validation AML.
+
+### Русский
+
+Если в данных ошибка, напишите менеджеру до оплаты. Не переводите средства до подтверждения AML-проверки.
 
 ## 10
 
-**EN**  
-Welcome to the Lucky Exchange desk. Calculate an estimate, follow your request status and reach a manager from the app. Compliance review is handled by the team.
+### English
 
-**DE**  
-Willkommen beim Lucky Exchange Service. Berechnen Sie eine Schätzung, verfolgen Sie den Status und kontaktieren Sie das Team in der App. Die Compliance-Prüfung erfolgt durch das Team.
+Every request is reviewed by a manager. Wallet AML checks are manual, and payment instructions are sent only after approval.
 
-**FR**  
-Bienvenue au service Lucky Exchange. Calculez une estimation, suivez votre demande et contactez un conseiller dans l’app. L’équipe assure l’examen de conformité.
+### Deutsch
+
+Jede Anfrage wird vom Team geprüft. Die AML-Wallet-Prüfung erfolgt manuell. Zahlungsdaten folgen erst nach der Freigabe.
+
+### Français
+
+Chaque demande est examinée par un conseiller. Le contrôle AML du portefeuille est manuel et précède les modalités de paiement.
+
+### Русский
+
+Каждую заявку смотрит оператор. AML-проверка кошелька проводится вручную, реквизиты отправляются после одобрения.
 
 ## 11
 
-**EN**  
-Looking for an exchange estimate? Open the mini app and select your currencies. Our team will review your request and advise on any required AML documentation through an appropriate channel.
+### English
 
-**DE**  
-Suchen Sie eine Kursschätzung? Öffnen Sie die Mini-App und wählen Sie Ihre Währungen. Unser Team prüft die Anfrage und informiert über erforderliche AML-Unterlagen über einen geeigneten Kanal.
+Want to ask about rates, networks, cash pickup or card payout? Open the mini app or message the manager in Telegram.
 
-**FR**  
-Besoin d’une estimation ? Ouvrez la mini-app et choisissez vos devises. Notre équipe examine la demande et vous informe des justificatifs LCB-FT requis via un canal approprié.
+### Deutsch
+
+Fragen zu Kursen, Netzwerken, Bargeldabholung oder Kartenauszahlung? Öffnen Sie die Mini-App oder schreiben Sie dem Team.
+
+### Français
+
+Une question sur le taux, le réseau, les espèces ou la carte ? Ouvrez la mini-app ou écrivez au conseiller.
+
+### Русский
+
+Вопросы по курсу, сети, наличным или карте? Откройте мини-приложение или напишите менеджеру в Telegram.
 
 ## 12
 
-**EN**  
-Get started with Lucky Exchange. Calculate an indicative amount, review the terms and send a request. A manager will guide you through any necessary compliance checks.
+### English
 
-**DE**  
-Starten Sie mit Lucky Exchange. Berechnen Sie einen Richtbetrag, prüfen Sie die Bedingungen und senden Sie eine Anfrage. Das Team begleitet Sie bei nötigen Compliance-Prüfungen.
+Lucky Exchange puts the estimate and request status in one place. Contact the manager for any questions about the manual AML wallet check.
 
-**FR**  
-Commencez avec Lucky Exchange. Calculez un montant indicatif, vérifiez les conditions et envoyez une demande. Un conseiller vous accompagne pour les contrôles de conformité nécessaires.
+### Deutsch
+
+Lucky Exchange bündelt Schätzung und Anfrage-Status. Fragen zur manuellen AML-Wallet-Prüfung beantwortet das Team.
+
+### Français
+
+Lucky Exchange rassemble estimation et statut de demande. Contactez le conseiller pour toute question sur le contrôle AML manuel.
+
+### Русский
+
+В Lucky Exchange собраны расчёт и статус заявки. По ручной AML-проверке кошелька и любым деталям можно написать менеджеру.

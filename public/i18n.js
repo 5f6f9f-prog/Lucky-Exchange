@@ -1,5 +1,5 @@
 (() => {
-  const languages=['en','de','fr'];
+  const languages=['en','de','fr','ru'];
   const normalize=value=>languages.includes(String(value||'').toLowerCase().split(/[-_]/)[0])?String(value).toLowerCase().split(/[-_]/)[0]:'en';
   let stored='';
   try {stored=localStorage.getItem('lucky-language')||'';} catch {}
@@ -17,7 +17,7 @@
     if(dictionary[value]) return dictionary[value][index];
     return matcher?value.replace(matcher,key=>dictionary[key][index]):value;
   };
-  window.LuckyLocale={language,translate,normalize,pick:(en,de,fr)=>[en,de,fr][languages.indexOf(language)],setLanguage(value){
+  window.LuckyLocale={language,translate,normalize,pick:(en,de,fr,ru)=>[en,de,fr,ru][languages.indexOf(language)],setLanguage(value){
     try {localStorage.setItem('lucky-language',normalize(value));} catch {}
     location.reload();
   }};
@@ -45,9 +45,9 @@
   }).catch(()=>{}).then(()=>{
     document.documentElement.lang=language;
     const extras={
-      amlTitle:['AML review','AML-Prüfung','Examen LCB-FT'],
-      amlNotice:['A manager may request identity or source-of-funds information through a secure channel. Review is manual and does not guarantee execution.','Das Team kann über einen sicheren Kanal Angaben zur Identität oder Mittelherkunft anfordern. Die Prüfung erfolgt manuell und garantiert keine Ausführung.','Un conseiller peut demander des informations sur l’identité ou l’origine des fonds via un canal sécurisé. L’examen est manuel et ne garantit pas l’exécution.'],
-      language:['Language','Sprache','Langue']
+      amlTitle:['AML review','AML-Prüfung','Examen LCB-FT','AML-проверка'],
+      amlNotice:['Before any payment, the operator manually reviews the wallet for AML. Do not send funds until the check is approved and you receive instructions.','Vor einer Zahlung prüft das Team die Wallet manuell auf AML-Risiken. Senden Sie kein Geld, bevor die Prüfung bestätigt ist und Sie Anweisungen erhalten.','Avant tout paiement, un conseiller vérifie manuellement le portefeuille dans le cadre du contrôle AML. N’envoyez pas de fonds avant validation et réception des instructions.','Перед оплатой оператор вручную проверит криптокошелёк. Не переводите средства до подтверждения AML-проверки и получения инструкций.'],
+      language:['Language','Sprache','Langue','Язык']
     };
     for(const el of document.querySelectorAll('[data-l10n]')) {
       if(extras[el.dataset.l10n]) el.textContent=extras[el.dataset.l10n][languages.indexOf(language)];

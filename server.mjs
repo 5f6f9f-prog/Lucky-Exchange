@@ -34,14 +34,15 @@ function amlLabel(state,lang='en') {
   const labels={
     en:['Pending','In review','Approved','Not approved'],
     de:['Ausstehend','In Prüfung','Freigegeben','Nicht freigegeben'],
-    fr:['En attente','En cours d’examen','Approuvé','Non approuvé']
+    fr:['En attente','En cours d’examen','Approuvé','Non approuvé'],
+    ru:['Ожидает проверки','На проверке','Одобрено','Не одобрено']
   };
   return labels[language(lang)][amlStates.indexOf(state)]||labels[language(lang)][0];
 }
 
-function enqueue(text,userId,chat=null) {
+function enqueue(text,userId,chat=null,orderId=null) {
   if (!config.token) return;
-  db.outbox.push({id:id(),text,userId,chat,created:now()});
+  db.outbox.push({id:id(),text,userId,chat,orderId,created:now()});
 }
 function json(res,status,obj) {
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
@@ -53,12 +54,12 @@ function auth(req,res) {
     if (!user) throw Error('Откройте приложение из Telegram');
     return user.id;
   }
-  const cookie=(req.headers.cookie||'').match(/(?:^|;\s*)lucky_demo=([a-f0-9]{36})(?:;|$)/)?.[1];
-  if (cookie && sessions.has(cookie)) return 'demo:'+cookie;
+  const cookie=(req.headers.cookie||'').match(/(?:^|;\s*)lucky_session=([a-f0-9]{36})(?:;|$)/)?.[1];
+  if (cookie && sessions.has(cookie)) return 'session:'+cookie;
   const token=id();
   sessions.set(token,Date.now());
-  res.setHeader('Set-Cookie','lucky_demo='+token+'; HttpOnly; SameSite=Strict; Path=/');
-  return 'demo:'+token;
+  res.setHeader('Set-Cookie','lucky_session='+token+'; HttpOnly; SameSite=Strict; Path=/');
+  return 'session:'+token;
 }
 function consent(userId,offer,privacy) {
   if (offer!==true || privacy!==true) throw Error('Подтвердите оба документа');
@@ -106,7 +107,7 @@ const server=http.createServer(async(req,res)=>{
         const code=url.searchParams.get('code'), days=Number(url.searchParams.get('days'));
         return json(res,200,await priceChart(code,days,config.priceMode,config.priceKey));
       }
-      if (req.method==='GET' && p==='/api/catalog') return json(res,200,{assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION,demo:true});
+      if (req.method==='GET' && p==='/api/catalog') return json(res,200,{assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION});
       if (req.method==='GET' && /^\/api\/docs\/(privacy|offer)$/.test(p)) return json(res,200,{text:documentText(p.split('/').at(-1),req.headers['x-lucky-language']),version:DOC_VERSION});
       const user=auth(req,res);
       if (req.method==='GET' && p==='/api/orders') return json(res,200,{orders:db.orders.filter(o=>o.userId===user).map(({userId,destination,requestKey,amlHistory,...o})=>({...o,amlStatus:o.amlStatus||'pending'})).reverse()});
@@ -131,20 +132,33 @@ const server=http.createServer(async(req,res)=>{
         if (target.kind==='crypto' && b.destinationConfirmed!==true) throw Error('Подтвердите адрес и сеть');
         const source=getAsset(q.from);
         if (source.kind==='crypto' && !source.networks.includes(b.sourceNetwork)) throw Error('Выберите сеть отправки');
-        const methods=['СБП','Банковский перевод','Криптокошелёк'];
-        if (!methods.includes(b.method) || (source.kind==='crypto')!==(b.method==='Криптокошелёк') ||
-            (b.method==='СБП' && q.from!=='RUB')) throw Error('Выберите способ оплаты');
-        const payouts=q.to==='RUB'?['СБП','Банковский перевод']:['Банковский перевод'];
-        if (target.kind==='fiat' && !payouts.includes(b.payout)) throw Error('Выберите способ получения');
+        if (source.kind==='crypto' && (typeof b.sourceAddress!=='string' || b.sourceAddress.trim().length<12 || b.sourceAddress.trim().length>150 || !/^[a-zA-Z0-9:_\-.]+$/.test(b.sourceAddress.trim()))) throw Error('Проверьте адрес кошелька отправки (12–150 символов)');
+        if (source.kind==='crypto' && b.sourceAddressConfirmed!==true) throw Error('Подтвердите адрес кошелька отправки');
+        const routeKinds={
+          'crypto-card':['crypto','fiat'],
+          'crypto-crypto':['crypto','crypto'],
+          'crypto-cash':['crypto','fiat']
+        };
+        const kinds=routeKinds[b.serviceType];
+        if (!kinds || source.kind!==kinds[0] || target.kind!==kinds[1]) throw Error('Выберите тип обмена');
+        const requiredMethod='Криптокошелёк';
+        if (b.method!==requiredMethod) throw Error('Выберите способ оплаты');
+        const cashLocation=typeof b.cashLocation==='string'?b.cashLocation.trim():'';
+        if (b.serviceType==='crypto-cash' && (cashLocation.length<2 || cashLocation.length>80)) throw Error('Введите город (2–80 символов)');
+        if (b.serviceType==='crypto-card' && b.payout!=='Банковская карта') throw Error('Выберите способ получения');
+        if (b.serviceType==='crypto-cash' && b.payout!=='Наличные') throw Error('Выберите способ получения');
         if (b.memo && (typeof b.memo!=='string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(b.memo))) throw Error('Некорректный тег');
         const order={id:randomBytes(5).toString('hex').toUpperCase(),userId:user,requestKey:b.requestKey,
           from:q.from,to:q.to,amount:q.amount,result:q.result,rate:q.rate,baseRate:q.baseRate,feePercent:q.feePercent,feeAmount:q.feeAmount,priceSource:q.priceSource,
-          network:target.kind==='crypto'?b.network:null,sourceNetwork:source.kind==='crypto'?b.sourceNetwork:null,
-          destination:target.kind==='crypto'?b.destination.trim():null,memo:target.kind==='crypto'?(b.memo||null):null,payout:target.kind==='fiat'?b.payout:null,method:b.method,status:'На рассмотрении',created:now(),language:language(req.headers['x-lucky-language']),amlStatus:'pending',amlHistory:[]};
+          network:target.kind==='crypto'?b.network:null,sourceNetwork:source.kind==='crypto'?b.sourceNetwork:null,sourceAddress:source.kind==='crypto'?b.sourceAddress.trim():null,
+          destination:target.kind==='crypto'?b.destination.trim():null,memo:target.kind==='crypto'?(b.memo||null):null,payout:target.kind==='fiat'?b.payout:null,method:b.method,serviceType:b.serviceType,cashLocation:b.serviceType==='crypto-cash'?cashLocation:null,status:'На рассмотрении',created:now(),language:language(req.headers['x-lucky-language']),amlStatus:'pending',amlHistory:[]};
         order.events=[{status:order.status,at:order.created}];
         consent(user,b.offer,b.privacy);
         db.orders.push(order);
-        enqueue('Request '+order.id+'\nUser: '+user+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nNetwork: '+(order.network||'—')+'\nAddress: '+(order.destination||'—')+'\nTag: '+(order.memo||'—')+'\nSending: '+b.method+'\nReceiving: '+(order.payout||'—')+'\nAML: pending · /aml '+order.id+' review',user);
+        const routeLabel=translate(({ 'crypto-card':'Крипто → карта','crypto-crypto':'Крипто → крипто','crypto-cash':'Крипто → наличные'})[order.serviceType],order.language);
+        enqueue('NEW REQUEST #'+order.id+'\nUser: '+user+'\nRoute: '+routeLabel+'\n'+q.amount+' '+q.from+' → '+q.result+' '+q.to+'\nSource wallet: '+(order.sourceAddress||'—')+'\nSource network: '+(order.sourceNetwork||'—')+'\nCity: '+(order.cashLocation||'—')+'\nNetwork: '+(order.network||'—')+'\nAddress: '+(order.destination||'—')+'\nTag: '+(order.memo||'—')+'\nSending: '+b.method+'\nReceiving: '+(order.payout||'—')+'\nAML: pending · /aml '+order.id+' review. Approve before sending payment details.',user,null,order.id);
+        const userCopy=botCopy[order.language];
+        enqueue(userCopy.orderAccepted+'\n'+userCopy.orderLabel+' #'+order.id+' · '+q.amount+' '+q.from+'\n\n'+userCopy.orderAcceptedBody,user,user);
         save(); quotes.delete(b.quoteId);
         return json(res,201,{id:order.id,status:order.status});
       }
@@ -154,7 +168,10 @@ const server=http.createServer(async(req,res)=>{
         if (!order) throw Error('Заявка не найдена');
         if (order.status!=='На рассмотрении' && order.status!=='Уточнение данных') throw Error('Заявку уже нельзя отменить');
         changeStatus(order,'Отменена','user');
-        enqueue('Request '+order.id+' cancelled by user.',user);save();
+        enqueue('Request '+order.id+' cancelled by user.',user);
+        const userCopy=botCopy[language(order.language)];
+        enqueue(userCopy.orderCancelled+'\n'+userCopy.orderLabel+' #'+order.id+' · '+order.amount+' '+order.from+'\n\n'+userCopy.userCancelled,order.userId,order.userId);
+        save();
         return json(res,200,{id:order.id,status:order.status,events:order.events});
       }
       if (req.method==='POST' && p==='/api/support') {
@@ -252,7 +269,7 @@ async function handleUpdate(u) {
     await telegram('answerCallbackQuery',{callback_query_id:c.id}).catch(()=>{});
     if (c.message?.chat?.type!=='private') return;
     let lang=userLanguage(uid,c.from.language_code), copy=botCopy[lang];
-    if (/^lang:(en|de|fr)$/.test(c.data||'')) {
+    if (/^lang:(en|de|fr|ru)$/.test(c.data||'')) {
       lang=c.data.split(':')[1];db.languages[uid]=lang;save();copy=botCopy[lang];
       await telegram('setChatMenuButton',{chat_id:c.message.chat.id,menu_button:{type:'web_app',text:copy.menu,web_app:{url:config.url}}}).catch(()=>console.error('Could not update chat button'));
       await send(uid,copy.saved,{reply_markup:appButton(lang)});
@@ -277,23 +294,41 @@ async function handleUpdate(u) {
       if (!order || !amlStates.includes(value)) return send(chat,'Usage: /aml ID pending|review|approved|rejected');
       if (['Обработана','Отменена'].includes(order.status)) return send(chat,'Request is closed.');
       try {setAmlStatus(order,value,uid);} catch(e) {return send(chat,e.message);}
+      if (value==='rejected') changeStatus(order,'Отменена','manager',config.paymentWindowMinutes);
       save();
       const l=language(order.language);
-      enqueue(botCopy[l].aml+': '+amlLabel(value,l),order.userId,order.userId);save();
+      const amlMessage=value==='approved'
+        ? botCopy[l].aml+': '+amlLabel(value,l)+'\n'+botCopy[l].orderLabel+' #'+order.id+'\n\n'+botCopy[l].amlApproved
+        : value==='rejected'
+          ? botCopy[l].aml+': '+amlLabel(value,l)+'\n'+botCopy[l].orderLabel+' #'+order.id+'\n\n'+botCopy[l].amlRejected
+          : botCopy[l].aml+': '+amlLabel(value,l);
+      enqueue(amlMessage,order.userId,order.userId);save();
       return send(chat,'AML '+order.id+': '+value);
     }
-    if (!order || !/^[0-3]$/.test(value||'')) return send(chat,'Usage: /status ID 0|1|2|3');
-    if (value==='2' && order.amlStatus!=='approved') return send(chat,'Complete the manual AML review first: /aml ID approved');
+    if (!order || !/^[0-4]$/.test(value||'')) return send(chat,'Usage: /status ID 0|1|2|3|4');
+    if ((value==='2'||value==='3') && order.amlStatus!=='approved') return send(chat,'Complete the manual AML review first: /aml ID approved');
     try {
-      changeStatus(order,ORDER_STATES[Number(value)],'manager');
+      changeStatus(order,ORDER_STATES[Number(value)],'manager',config.paymentWindowMinutes);
       const l=language(order.language);
-      enqueue(botCopy[l].status+' '+order.id+': '+translate(order.status,l),order.userId,order.userId);
+      const update=order.status==='Отменена'
+        ? botCopy[l].orderCancelled+'\n'+botCopy[l].orderLabel+' #'+order.id+' · '+order.amount+' '+order.from+'\n\n'+botCopy[l].orderCancelledBody
+        : order.status==='Ожидает оплаты'
+          ? botCopy[l].paymentReady+'\n'+botCopy[l].orderLabel+' #'+order.id+'\n'+botCopy[l].payBefore+' '+new Date(order.paymentExpiresAt).toISOString().replace('T',' ').slice(0,16)+' UTC'
+          : botCopy[l].status+' '+order.id+': '+translate(order.status,l);
+      enqueue(update,order.userId,order.userId);
       save();return send(chat,'Status '+order.id+': '+translate(order.status,'en'));
     } catch(e) {return send(chat,translate(e.message,'en'));}
   }
   if (chat===config.manager && m.reply_to_message) {
     if (!await managerAllowed(chat,uid)) return;
-    const recipient=db.routes[String(m.reply_to_message.message_id)];
+    const route=db.routes[String(m.reply_to_message.message_id)];
+    const recipient=typeof route==='object'?route.userId:route;
+    const linkedOrder=route?.orderId?db.orders.find(o=>o.id===route.orderId):null;
+    if (linkedOrder && ['Обработана','Отменена'].includes(linkedOrder.status)) return send(chat,'This request is closed. Ask the customer to create a new request before sending further instructions.');
+    const pendingOrder=linkedOrder||db.orders.find(o=>o.userId===String(recipient)&&!['Обработана','Отменена'].includes(o.status)&&o.amlStatus!=='approved');
+    if (recipient && pendingOrder && pendingOrder.amlStatus!=='approved') {
+      return send(chat,'Payment details are blocked until AML is approved. Complete the manual wallet review with /aml '+pendingOrder.id+' review, then /aml '+pendingOrder.id+' approved.');
+    }
     if (recipient) await send(recipient,'Manager: '+m.text);
     return;
   }
@@ -333,7 +368,7 @@ async function flush() {
     for (const item of [...db.outbox]) {
       try {
         const msg=await send(item.chat||config.manager,item.text);
-        if (!item.chat) db.routes[String(msg.message_id)]=item.userId;
+        if (!item.chat) db.routes[String(msg.message_id)]={userId:item.userId,orderId:item.orderId||null};
         db.outbox=db.outbox.filter(x=>x.id!==item.id);save();
       } catch(e) { console.error('Доставка менеджеру не удалась:',e.message.replaceAll(config.token,'[redacted]'));break; }
     }
@@ -368,6 +403,20 @@ setInterval(()=>{
   for (const [k,v] of sessions) if(t-v>86400000) sessions.delete(k);
   for (const [k,v] of rateLimits) if(t-v.start>60000) rateLimits.delete(k);
 },60000).unref();
+function expirePayments() {
+  const timestamp=Date.now();
+  let changed=false;
+  for (const order of db.orders) {
+    if (order.status!=='Ожидает оплаты' || !order.paymentExpiresAt || new Date(order.paymentExpiresAt).getTime()>timestamp) continue;
+    changeStatus(order,'Отменена','system',config.paymentWindowMinutes);
+    const details=botCopy[language(order.language)];
+    enqueue('PAYMENT WINDOW EXPIRED #'+order.id+' · '+order.amount+' '+order.from+' · '+order.userId,order.userId,null,order.id);
+    enqueue(details.orderCancelled+'\n'+details.orderLabel+' #'+order.id+' · '+order.amount+' '+order.from+'\n\n'+details.orderCancelledBody,order.userId,order.userId);
+    changed=true;
+  }
+  if (changed) save();
+}
+setInterval(expirePayments,15000).unref();
 server.listen(config.port,config.host,()=>{
   console.log('Lucky Exchange: http://'+config.host+':'+server.address().port);
   if (config.token) {poll();setInterval(flush,3000).unref();}

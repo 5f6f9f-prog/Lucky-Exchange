@@ -26,7 +26,7 @@ window.fetch=async function(url,opts={}) {
   const p=u.pathname.replace(/^.*\\/api\\//,'');
   const b=opts.body?JSON.parse(opts.body):{};
   try {
-    if(p==='catalog') return reply({assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION,demo:true});
+    if(p==='catalog') return reply({assets:ASSETS.map(({rate,...a})=>a),version:DOC_VERSION});
     if(p.startsWith('docs/')) return reply({text:docs[p.split('/')[1]],version:DOC_VERSION});
     if(p==='quote') {
       const q={...calculateRequestedQuote(b.from,b.to,b.amount,b.mode||'send'),priceSource:'Справочный курс',quoteId:random(),expires:Date.now()+60000};

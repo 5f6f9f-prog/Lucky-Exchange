@@ -21,7 +21,7 @@ for (const lang of ['',...languages]) {
   await call('setMyCommands',{commands:commandsFor(lang||'en'),...language_code});
 }
 await call('setChatMenuButton',{menu_button:{type:'web_app',text:botCopy.en.menu,web_app:{url:config.url}}});
-console.log('Telegram descriptions, commands and menu configured for EN, DE and FR.');
+console.log('Telegram descriptions, commands and menu configured for EN, DE, FR and RU.');
 
 } catch (error) {
   // Telegram profile configuration must never prevent the app from starting.

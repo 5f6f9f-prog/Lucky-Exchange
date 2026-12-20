@@ -12,6 +12,7 @@ labels = {
     'en': ('Exchange desk', 'Rates, requests & support'),
     'de': ('Umtauschservice', 'Kurse, Anfragen & Support'),
     'fr': ('Espace d’échange', 'Cours, demandes et assistance'),
+    'ru': ('Обмен валют', 'Курс, заявки и поддержка'),
 }
 art = Image.open(ROOT / 'public/assets/hero-orbit.webp').convert('RGB')
 for lang, (title, subtitle) in labels.items():

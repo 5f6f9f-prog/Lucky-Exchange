@@ -5,10 +5,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>new Intl.NumberFormat(window.LuckyLocale?.language||'en',{maximumFractionDigits:8}).format(n);
 const usd=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?4:2}).format(n);
 const date=n=>new Intl.DateTimeFormat(window.LuckyLocale?.language||'en',{dateStyle:'short',timeStyle:'short'}).format(new Date(n));
-const names={exchange:'Обмен',orders:'Мои заявки',about:'О сервисе',support:'Поддержка'};
+const names={exchange:'Обмен',aml:'Проверка кошелька',orders:'Мои заявки',about:'О сервисе',support:'Поддержка'};
+const routeKinds={'crypto-card':['crypto','fiat'],'crypto-crypto':['crypto','crypto'],'crypto-cash':['crypto','fiat']};
+const routeDefaults={'crypto-card':['USDT','EUR'],'crypto-crypto':['USDT','BTC'],'crypto-cash':['USDT','EUR']};
 const modal=$('#modal'), mb=$('#modalBody');
 let tg=null, quoteTimer, quoteSeq=0, chartSeq=0, currentPage='exchange', modalKind='';
-const state={assets:[],from:'EUR',to:'USDT',quote:null,version:'',busy:false,mode:'send',review:null,market:'BTC',days:1,orders:[],filter:'Все'};
+const state={assets:[],from:'USDT',to:'EUR',route:'crypto-card',quote:null,version:'',busy:false,mode:'send',review:null,market:'BTC',days:1,orders:[],filter:'Все'};
 let favorites=[];
 try {favorites=JSON.parse(localStorage.getItem('lucky-favorites')||'[]');if(!Array.isArray(favorites)) favorites=[];} catch {}
 const asset=code=>state.assets.find(a=>a.code===code);
@@ -46,23 +48,51 @@ function page(name) {
     b.classList.toggle('active',b.dataset.page===name);
     if(b.classList.contains('active')) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   }
-  $('#crumb').textContent=names[name];window.scrollTo(0,0);
+  $('#crumb').textContent=window.LuckyLocale?.translate(names[name])||names[name];window.scrollTo(0,0);
   if(name==='orders') loadOrders();
   if(tg?.BackButton) {if(name==='exchange')tg.BackButton.hide();else tg.BackButton.show();}
 }
 document.addEventListener('click',e=>{
+  const externalAml=e.target.closest('[data-external-aml]');
+  if(externalAml&&tg?.openLink){e.preventDefault();tg.openLink(externalAml.href);return;}
   const nav=e.target.closest('[data-page]');if(nav){page(nav.dataset.page);return;}
   const doc=e.target.closest('[data-doc]');if(doc){showDoc(doc.dataset.doc);return;}
 });
 function coin(a) {
   return '<span class="coin" data-code="'+esc(a.code)+'" aria-hidden="true">'+esc(a.symbol)+'</span>';
 }
+function orderRoute(o) {
+  if(o.serviceType) return o.serviceType;
+  if(asset(o.from)?.kind==='fiat') return 'cash-crypto';
+  if(asset(o.to)?.kind==='fiat') return 'crypto-card';
+  return 'crypto-crypto';
+}
+function routeName(type) {
+  const keys={'crypto-card':'Крипто → карта','crypto-crypto':'Крипто → крипто','crypto-cash':'Крипто → наличные','cash-crypto':'Наличные → крипто'};
+  return window.LuckyLocale?.translate(keys[type]||keys['crypto-card'])||keys[type]||keys['crypto-card'];
+}
+function selectRoute(type) {
+  if(!routeKinds[type]) return;
+  state.route=type;[state.from,state.to]=routeDefaults[type];
+  state.mode='send';state.quote=null;state.review=null;
+  $('#amount').value='';$('#result').value='';$('#swap').hidden=type!=='crypto-crypto';
+  for(const button of $$('.service-route')) {
+    const active=button.dataset.route===type;
+    button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+  }
+  modal.close();renderDirection();calculate();
+}
+for(const button of $$('.service-route')) button.onclick=()=>selectRoute(button.dataset.route);
+function routeAllows(side,candidate) {
+  return candidate.kind===routeKinds[state.route][side==='from'?0:1];
+}
 function renderDirection() {
+  $('#swap').hidden=state.route!=='crypto-crypto';
   for(const [side,code] of [['from',state.from],['to',state.to]]) {
     const a=asset(code);
     $('#'+side+'Button').innerHTML=coin(a)+esc(code)+icon('down');
     $('#'+side+'Button').setAttribute('aria-label','Выбрать валюту '+(side==='from'?'отправки':'получения')+', сейчас '+code);
-    $('#'+side+'Type').textContent=a.kind==='fiat'?'FIAT':'CRYPTO';
+    $('#'+side+'Type').textContent=a.kind==='fiat'?(window.LuckyLocale?.pick('FIAT','FIAT','Fiat','ФИАТ')||'FIAT'):(window.LuckyLocale?.pick('CRYPTO','Krypto','Crypto','КРИПТО')||'CRYPTO');
   }
   const a=asset(state.from);
   const amounts=a.code==='RUB'?[5000,10000,25000,50000]:a.kind==='fiat'?[50,100,250,500]:
@@ -87,7 +117,7 @@ function picker(side) {
     list.replaceChildren();
     const other=asset(side==='from'?state.to:state.from);
     const q=search.value.trim().toLowerCase();
-    const items=state.assets.filter(a=>a.code!==other.code && !(a.kind==='fiat'&&other.kind==='fiat') &&
+    const items=state.assets.filter(a=>a.code!==other.code && routeAllows(side,a) &&
       (a.code+' '+a.name+' '+(window.LuckyLocale?.translate(a.name)||'')).toLowerCase().includes(q) &&
       (filter==='Все'||(filter==='Избранное'&&favorites.includes(a.code))||(filter==='Крипто'&&a.kind==='crypto')||(filter==='Фиат'&&a.kind==='fiat')));
     for(const a of items) {
@@ -111,9 +141,11 @@ function picker(side) {
 $('#fromButton').onclick=()=>picker('from');
 $('#toButton').onclick=()=>picker('to');
 $('#swap').onclick=()=>{
-  [state.from,state.to]=[state.to,state.from];
-  if(state.quote) $('#amount').value=new Intl.NumberFormat(window.LuckyLocale?.language||'en',{useGrouping:false,maximumFractionDigits:8}).format(state.quote.result);
-  state.mode='send';renderDirection();calculate();
+  if(state.route==='crypto-crypto') {
+    [state.from,state.to]=[state.to,state.from];
+    state.mode='send';renderDirection();calculate();return;
+  }
+  selectRoute(state.route==='crypto-card'?'crypto-cash':'crypto-card');
 };
 function setMessage(text,kind='') {
   $('#formMessage').textContent=text;$('#formMessage').className='form-message '+kind;
@@ -191,8 +223,8 @@ function beginReview() {
   const a=asset(state.quote.from), b=asset(state.quote.to);
   state.review={quote:state.quote,key:newKey(),draft:{
     sourceNetwork:a.networks?.[0]||'',network:b.networks?.[0]||'',
-    method:a.kind==='crypto'?'Криптокошелёк':a.code==='RUB'?'СБП':'Банковский перевод',
-    payout:b.code==='RUB'?'СБП':'Банковский перевод',destination:'',memo:'',destinationConfirmed:false,offer:false,privacy:false
+    method:'Криптокошелёк',
+    payout:state.route==='crypto-cash'?'Наличные':'Банковская карта',sourceAddress:'',sourceAddressConfirmed:false,destination:'',memo:'',cashLocation:'',destinationConfirmed:false,offer:false,privacy:false
   }};
   renderReview();
 }
@@ -204,17 +236,25 @@ function renderReview() {
   mb.innerHTML=`<div class="review-summary">
     <div class="quote-line"><span>Отдаёте</span><strong>${esc(fmt(q.amount)+' '+q.from)}</strong></div>
     <div class="quote-line"><span>Получаете</span><strong>${esc(fmt(q.result)+' '+q.to)}</strong></div>
+    <div class="quote-line"><span>Тип обмена</span><strong>${esc(routeName(state.route))}</strong></div>
     <div class="quote-line"><span>Комиссия</span><strong>${esc(fmt(q.feePercent)+'% · '+fmt(q.feeAmount)+' '+q.to)}</strong></div>
   </div>
   <form id="reviewForm">
     ${a.networks?`<div class="modal-section"><label class="input-label" for="sourceNetwork">Сеть отправки</label><select id="sourceNetwork" name="sourceNetwork">${options(a.networks,d.sourceNetwork)}</select></div>`:''}
-    <div class="modal-section"><label class="input-label" for="method">Способ отправки</label><select id="method" name="method">${options(a.kind==='crypto'?['Криптокошелёк']:a.code==='RUB'?['СБП','Банковский перевод']:['Банковский перевод'],d.method)}</select></div>
+    ${a.kind==='crypto'?`<div class="modal-section">
+      <label class="input-label" for="sourceAddress">Адрес кошелька отправки</label>
+      <input id="sourceAddress" class="text-input" name="sourceAddress" maxlength="150" autocomplete="off" placeholder="Адрес кошелька для AML-проверки" value="${esc(d.sourceAddress)}">
+      <div class="hint">Перед оплатой оператор вручную проверит криптокошелёк. Не отправляйте средства до подтверждения AML-проверки и получения реквизитов.</div>
+      <label class="check"><input type="checkbox" name="sourceAddressConfirmed" ${d.sourceAddressConfirmed?'checked':''}><span>Адрес отправки подтверждён</span></label>
+    </div>`:''}
+    <div class="modal-section"><label class="input-label" for="method">Способ отправки</label><select id="method" name="method">${options(a.kind==='crypto'?['Криптокошелёк']:['Наличные'],d.method)}</select></div>
+    ${state.route==='crypto-cash'?`<div class="modal-section"><label class="input-label" for="cashLocation">Город получения наличных</label><input id="cashLocation" class="text-input" name="cashLocation" minlength="2" maxlength="80" autocomplete="address-level2" placeholder="Город получения наличных" value="${esc(d.cashLocation)}"><div class="hint">Укажите город, точное место согласуйте с менеджером.</div></div>`:''}
     ${b.kind==='crypto'?`<div class="modal-section">
       <label class="input-label" for="network">Сеть получения</label><select id="network" name="network">${options(b.networks,d.network)}</select>
       <label class="input-label" for="destination">Адрес получения</label><input id="destination" class="text-input" name="destination" maxlength="150" autocomplete="off" placeholder="Адрес кошелька" value="${esc(d.destination)}">
       <label class="input-label" for="memo">Memo / Tag при необходимости</label><input id="memo" class="text-input" name="memo" maxlength="80" autocomplete="off" placeholder="Необязательно" value="${esc(d.memo)}">
-      <div class="hint">Проверьте сеть, адрес и тег у получателя.</div><label class="check"><input type="checkbox" name="destinationConfirmed" ${d.destinationConfirmed?'checked':''}><span>Адрес и сеть проверены</span></label>
-    </div>`:`<div class="modal-section"><label class="input-label" for="payout">Способ получения</label><select id="payout" name="payout">${options(b.code==='RUB'?['СБП','Банковский перевод']:['Банковский перевод'],d.payout)}</select><div class="hint">Реквизиты согласуйте с менеджером.</div></div>`}
+      <div class="hint">Проверьте сеть, адрес и тег у получателя. Адрес кошелька будет проверен оператором в рамках AML до согласования обмена.</div><label class="check"><input type="checkbox" name="destinationConfirmed" ${d.destinationConfirmed?'checked':''}><span>Адрес и сеть проверены</span></label>
+    </div>`:`<div class="modal-section"><label class="input-label" for="payout">Способ получения</label><select id="payout" name="payout">${options(state.route==='crypto-card'?['Банковская карта']:['Наличные'],d.payout)}</select><div class="hint">Реквизиты или место получения согласуйте с менеджером.</div></div>`}
     <label class="check"><input type="checkbox" name="offer" ${d.offer?'checked':''}><span>Принимаю <button type="button" class="text-link" data-review-doc="offer">договор оферты</button></span></label>
     <label class="check"><input type="checkbox" name="privacy" ${d.privacy?'checked':''}><span>Подтверждаю ознакомление с <button type="button" class="text-link" data-review-doc="privacy">политикой конфиденциальности</button></span></label>
     <p id="reviewError" class="modal-note" role="status"></p>
@@ -223,14 +263,16 @@ function renderReview() {
   const form=$('#reviewForm');
   function capture() {
     const f=new FormData(form);
-    for(const k of ['sourceNetwork','network','method','payout','destination','memo']) if(f.has(k)) d[k]=String(f.get(k)).trim();
-    d.offer=f.has('offer');d.privacy=f.has('privacy');d.destinationConfirmed=f.has('destinationConfirmed');
+    for(const k of ['sourceNetwork','network','method','payout','sourceAddress','destination','memo','cashLocation']) if(f.has(k)) d[k]=String(f.get(k)).trim();
+    d.offer=f.has('offer');d.privacy=f.has('privacy');d.destinationConfirmed=f.has('destinationConfirmed');d.sourceAddressConfirmed=f.has('sourceAddressConfirmed');
   }
   function validate() {
     capture();
     const expired=q.expires<=Date.now();
     $('#sendOrder').disabled=state.busy||expired||!d.offer||!d.privacy||
-      (b.kind==='crypto' && (!d.destinationConfirmed || d.destination.length<12 || !/^[a-zA-Z0-9:_\-.]+$/.test(d.destination) || (d.memo && !/^[a-zA-Z0-9_-]{1,80}$/.test(d.memo))));
+      (a.kind==='crypto'&&(!d.sourceAddressConfirmed||d.sourceAddress.length<12||d.sourceAddress.length>150||!/^[a-zA-Z0-9:_\-.]+$/.test(d.sourceAddress)))||
+      (b.kind==='crypto' && (!d.destinationConfirmed || d.destination.length<12 || !/^[a-zA-Z0-9:_\-.]+$/.test(d.destination) || (d.memo && !/^[a-zA-Z0-9_-]{1,80}$/.test(d.memo))))||
+      (state.route==='crypto-cash'&&(d.cashLocation.length<2||d.cashLocation.length>80));
     if(expired) {$('#reviewError').innerHTML='Расчёт устарел. <button type="button" class="text-link" id="newQuote">Обновить курс</button>';
       $('#newQuote').onclick=()=>{modal.close();calculate();};}
   }
@@ -240,7 +282,7 @@ function renderReview() {
     e.preventDefault();validate();if($('#sendOrder').disabled) return;
     state.busy=true;$('#sendOrder').disabled=true;$('#reviewError').textContent='Отправляем…';
     try {
-      const o=await api('orders',{...d,quoteId:q.quoteId,requestKey:r.key,version:state.version});
+      const o=await api('orders',{...d,serviceType:state.route,quoteId:q.quoteId,requestKey:r.key,version:state.version});
       state.quote=null;state.review=null;updateTTL();
       setMessage('Заявка '+o.id+' создана.','success');
       modal.close();page('orders');await loadOrders(o.id);
@@ -269,8 +311,8 @@ async function showDoc(type,back=false) {
   } catch(e) {mb.textContent=e.message;}
 }
 function amlText(status) {
-  const labels={pending:['Pending','Ausstehend','En attente'],review:['In review','In Prüfung','En cours d’examen'],
-    approved:['Approved','Freigegeben','Approuvé'],rejected:['Not approved','Nicht freigegeben','Non approuvé']};
+  const labels={pending:['Pending','Ausstehend','En attente','Ожидает проверки'],review:['In review','In Prüfung','En cours d’examen','На проверке'],
+    approved:['Approved','Freigegeben','Approuvé','Одобрена'],rejected:['Not approved','Nicht freigegeben','Non approuvé','Не одобрена']};
   return window.LuckyLocale?.pick(...(labels[status]||labels.pending))||'Pending';
 }
 function statusClass(s) {return s==='Обработана'?'done':s==='Отменена'?'cancelled':'';}
@@ -291,7 +333,7 @@ function renderOrders() {
   const list=$('#orderList');list.replaceChildren();
   const query=$('#orderSearch').value.trim().toLowerCase();
   const orders=state.orders.filter(o=>(o.id+' '+o.from+' '+o.to).toLowerCase().includes(query) &&
-    (state.filter==='Все'||(state.filter==='В работе'&&['На рассмотрении','Уточнение данных'].includes(o.status))||
+    (state.filter==='Все'||(state.filter==='В работе'&&['На рассмотрении','Уточнение данных','Ожидает оплаты'].includes(o.status))||
     (state.filter==='Обработаны'&&o.status==='Обработана')||(state.filter==='Отменены'&&o.status==='Отменена')));
   if(!orders.length) {
     const e=document.createElement('div');e.className='empty';e.textContent='Заявок в этой категории пока нет.';list.append(e);
@@ -321,11 +363,17 @@ function orderDetails(o) {
   mb.innerHTML=`<div class="review-summary">
     <div class="quote-line"><span>Отдаёте</span><strong>${esc(fmt(o.amount)+' '+o.from)}</strong></div>
     <div class="quote-line"><span>Получаете</span><strong>${esc(fmt(o.result)+' '+o.to)}</strong></div>
+    ${o.sourceAddress?`<div class="quote-line"><span>Адрес кошелька отправки</span><strong>${esc(o.sourceAddress)}</strong></div>`:''}
+    ${o.destination?`<div class="quote-line"><span>Адрес получения</span><strong>${esc(o.destination)}</strong></div>`:''}
     <div class="quote-line"><span>Статус</span>${statusBadge(o.status)}</div>
+    <div class="quote-line"><span>Тип обмена</span><strong>${esc(routeName(orderRoute(o)))}</strong></div>
     <div class="quote-line"><span>AML</span><strong>${esc(amlText(o.amlStatus))}</strong></div>
+    ${o.paymentExpiresAt&&o.status==='Ожидает оплаты'?`<div class="quote-line"><span>Оплатить до</span><strong>${esc(date(o.paymentExpiresAt))}</strong></div>`:''}
     ${o.network?`<div class="quote-line"><span>Сеть</span><strong>${esc(o.network)}</strong></div>`:''}
     <div class="quote-line"><span>Отправка</span><strong>${esc(o.method)}</strong></div>
   </div>
+  ${o.status==='На рассмотрении'?'<p class="modal-note">Перед оплатой оператор вручную проверит криптокошелёк. Не отправляйте средства до подтверждения AML-проверки и получения инструкций.</p>':o.status==='Ожидает оплаты'?'<p class="modal-note">Проверка AML пройдена. Сначала дождитесь сообщения оператора с реквизитами и не переводите деньги заранее.</p>':o.status==='Отменена'?'<p class="modal-note">'+((events.at(-1)?.actor==='user')?'Вы сами отменили заявку. Можно создать новую.':'Истёк срок оплаты или оператор закрыл заявку. Можно создать новую — курс пересчитается.')+'</p>':''}
+  ${o.cashLocation?'<p class="hint">Город: '+esc(o.cashLocation)+'</p>':''}
   <div class="timeline">${events.map(e=>'<div><strong>'+esc(e.status)+'</strong><div class="hint">'+esc(date(e.at))+'</div></div>').join('')}</div>
   <div class="modal-actions"><button class="secondary" id="orderHelp">Поддержка</button>
   ${['На рассмотрении','Уточнение данных'].includes(o.status)?'<button class="secondary" id="cancelOrder">Отменить</button>':''}</div>`;

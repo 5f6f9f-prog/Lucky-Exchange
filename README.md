@@ -1,6 +1,6 @@
 # Lucky Exchange
 
-Telegram bot and responsive mini app for currency estimates and requests to a manager. English, German and French are available in the interface and bot. The app defaults to EUR → USDT.
+Telegram bot and responsive mini app for currency estimates and requests to a manager. The interface and bot support English, German, French and Russian. Customers can request crypto-to-cash, crypto-to-crypto, and crypto-to-card exchanges. Every request is sent to the manager and waits for a manual wallet AML review before payment details can be sent.
 
 ## Run
 
@@ -18,17 +18,19 @@ The app listens on the configured HOST and PORT. For Telegram, set BOT_TOKEN, MA
 npm run configure
 ```
 
-The configuration script updates Telegram descriptions, commands and the menu button in English, German and French. Railway runs it as a pre-deploy command. The bot offers /help and /support, request status via /orders, document links via /offer and /privacy, and language selection via /language. Long legal documents are sent in numbered parts. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
+The configuration script updates Telegram descriptions, commands and the menu button in English, German, French and Russian. Railway runs it as a pre-deploy command. The bot offers /help and /support, request status via /orders, document links via /offer and /privacy, and language selection via /language. Long legal documents are sent in numbered parts. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
 
 ## Requests and AML
 
-A user selects a pair, reviews the estimate, network and address, and accepts the terms and acknowledges the privacy policy. The manager receives a request. The initial AML state is pending. In the manager chat use /aml ID review, followed by /aml ID approved or /aml ID rejected after the actual review. The processed status requires AML approval. The audit history records the actor and time.
+A user selects a pair, reviews the estimate, network and wallet address, and accepts the terms and acknowledges the privacy policy. The manager receives a request. The initial AML state is pending. In the manager chat use /aml ID review, followed by /aml ID approved or /aml ID rejected after the actual review. The payment status requires AML approval. Once payment opens, the user has the configured PAYMENT_WINDOW_MINUTES (30 by default) to complete it. Expired requests are cancelled automatically. The audit history records the actor and time.
 
-The app does not perform automated identity, sanctions, transaction or blockchain screening. Do not collect identity documents, seed phrases or card details in Telegram chat. Establish a secure review process, access controls, retention rules and an appropriate legal basis before operating an exchange.
+The wallet page links to the third-party AML Rescan site for an optional preliminary check. This is a normal external link, not an API integration. Lucky Exchange does not automatically send request data to that provider. A user who chooses to use it enters a public wallet address on the provider's site and is subject to that site's terms and privacy policy. AML Rescan currently lists three free checks for new users and paid packages. Its report is informational and does not approve an exchange request.
+
+The required AML step in this app remains a manual operator decision. Payment details stay blocked until the manager approves the wallet with `/aml ID approved`; a rejected review closes the request. No automated identity/KYC, transaction or blockchain screening is connected to this app. Do not collect identity documents, seed phrases or card details in Telegram chat. Establish a secure review process, access controls, retention rules and an appropriate legal basis before operating an exchange.
 
 ## Rates and payments
 
-PRICE_MODE=static uses fixed illustrative rates and model charts. PRICE_MODE=coingecko requests market data; COINGECKO_DEMO_KEY may be set if required by the provider. Rates are indicative and require manager confirmation. The app does not accept payments, hold funds or execute transfers.
+PRICE_MODE=static uses fixed reference rates and model charts. PRICE_MODE=coingecko requests market data; COINGECKO_API_KEY may be set if required by the provider. Rates are indicative and require manager confirmation. Payments and transfers are handled by the operator outside the app.
 
 ## Documents and deployment
 

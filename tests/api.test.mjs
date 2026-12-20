@@ -29,13 +29,13 @@ test('API validates consent, isolates orders and deduplicates retries',async()=>
     }
     const catalog=await call('catalog');assert.ok(catalog.data.assets.length>=15);
     await call('orders');
-    const quote=await call('quote',{from:'RUB',to:'USDT',amount:5000});
-    assert.equal(quote.data.result,49.75);
+    const quote=await call('quote',{from:'USDT',to:'EUR',amount:50});
+    assert.equal(quote.data.result,45.77);
     const order={quoteId:quote.data.quoteId,requestKey:'test-request-123456',offer:true,privacy:true,
-      version:catalog.data.version,destinationConfirmed:true,network:'TRC20',destination:'TTestAddress12345678',method:'СБП'};
+      version:catalog.data.version,serviceType:'crypto-cash',cashLocation:'Subotica',sourceAddressConfirmed:true,sourceNetwork:'TRC20',sourceAddress:'TTestAddress12345678',payout:'Наличные',method:'Криптокошелёк'};
     assert.equal((await call('orders',{...order,privacy:false})).status,400);
-    assert.equal((await call('orders',{...order,destinationConfirmed:false})).status,400);
-    assert.equal((await call('orders',{...order,network:'invalid'})).status,400);
+    assert.equal((await call('orders',{...order,sourceAddressConfirmed:false})).status,400);
+    assert.equal((await call('orders',{...order,sourceNetwork:'invalid'})).status,400);
     const created=await call('orders',order);assert.equal(created.status,201);
     const retry=await call('orders',order);assert.equal(retry.data.id,created.data.id);
     assert.equal((await call('orders')).data.orders.length,1);

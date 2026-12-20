@@ -4,7 +4,8 @@ import {language} from './locale.mjs';
 const labels={
   en:{open:'↗ Open exchange',manager:'💬 Contact a manager',about:'ⓘ About us',language:'◎ Language',home:'‹ Main menu',welcome:'Exchange desk',help:'Manager support'},
   de:{open:'↗ Umtausch öffnen',manager:'💬 Team kontaktieren',about:'ⓘ Über uns',language:'◎ Sprache',home:'‹ Hauptmenü',welcome:'Umtauschservice',help:'Support'},
-  fr:{open:'↗ Ouvrir l’échange',manager:'💬 Contacter un conseiller',about:'ⓘ À propos',language:'◎ Langue',home:'‹ Menu principal',welcome:'Espace d’échange',help:'Assistance'}
+  fr:{open:'↗ Ouvrir l’échange',manager:'💬 Contacter un conseiller',about:'ⓘ À propos',language:'◎ Langue',home:'‹ Menu principal',welcome:'Espace d’échange',help:'Assistance'},
+  ru:{open:'↗ Открыть обмен',manager:'💬 Связаться с менеджером',about:'ⓘ О сервисе',language:'◎ Язык',home:'‹ Главное меню',welcome:'Обмен валют',help:'Поддержка'}
 };
 export const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const card=(title,body)=>'<b>'+escapeHtml(title)+'</b>\n\n'+escapeHtml(body);
@@ -20,6 +21,7 @@ export function navigation(lang,url) {
 export function languageKeyboard(lang) {
   return {inline_keyboard:[
     [{text:'English',callback_data:'lang:en'},{text:'Deutsch',callback_data:'lang:de'},{text:'Français',callback_data:'lang:fr'}],
+    [{text:'Русский',callback_data:'lang:ru'}],
     [{text:uiLabels(lang).home,callback_data:'nav:home'}]
   ]};
 }

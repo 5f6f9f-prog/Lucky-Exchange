@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-export const DOC_VERSION = '2026-12-18-v4';
+export const DOC_VERSION = '2026-12-20-v6';
 export const ASSETS = [
   {code:'RUB', name:'Российский рубль', kind:'fiat', rate:100, symbol:'₽'},
   {code:'USDT', name:'Tether', kind:'crypto', rate:1, symbol:'₮', networks:['TRC20','ERC20','BEP20']},
@@ -80,15 +80,16 @@ export const COMMANDS=[
   {command:'consent',description:'Согласие и документы'},
 ];
 
-export const ORDER_STATES=['На рассмотрении','Уточнение данных','Обработана','Отменена'];
+export const ORDER_STATES=['На рассмотрении','Уточнение данных','Ожидает оплаты','Обработана','Отменена'];
 export function canTransition(from,to) {
-  return (from===ORDER_STATES[0] && [ORDER_STATES[1],ORDER_STATES[2],ORDER_STATES[3]].includes(to)) ||
-    (from===ORDER_STATES[1] && [ORDER_STATES[0],ORDER_STATES[2],ORDER_STATES[3]].includes(to));
+  return (from===ORDER_STATES[0] && [ORDER_STATES[1],ORDER_STATES[2],ORDER_STATES[4]].includes(to)) ||
+    (from===ORDER_STATES[1] && [ORDER_STATES[0],ORDER_STATES[2],ORDER_STATES[4]].includes(to)) ||
+    (from===ORDER_STATES[2] && [ORDER_STATES[3],ORDER_STATES[4]].includes(to));
 }
 export const AML_STATES=['pending','review','approved','rejected'];
 export function setAmlStatus(order,status,actor) {
   if (!actor || !AML_STATES.includes(status)) throw Error('Invalid AML status');
-  if (['Обработана','Отменена'].includes(order.status)) throw Error('Request is closed');
+  if (['Ожидает оплаты','Обработана','Отменена'].includes(order.status)) throw Error('AML review is already closed for this request');
   const previous=order.amlStatus||'pending';
   if (previous===status) return;
   const allowed={pending:['review'],review:['pending','approved','rejected'],approved:['review'],rejected:['review']};
@@ -96,10 +97,12 @@ export function setAmlStatus(order,status,actor) {
   order.amlStatus=status;order.amlHistory ||= [];
   order.amlHistory.push({from:previous,status,actor,at:new Date().toISOString()});
 }
-export function changeStatus(order,status,actor) {
-  if (status==='Обработана' && order.amlStatus!=='approved') throw Error('Complete the manual AML review first');
+export function changeStatus(order,status,actor,paymentWindowMinutes=30) {
+  if (['Ожидает оплаты','Обработана'].includes(status) && order.amlStatus!=='approved') throw Error('Complete the manual AML review first');
   if (!canTransition(order.status,status)) throw Error('Недопустимый переход статуса');
   order.status=status;
+  if (status==='Ожидает оплаты') order.paymentExpiresAt=new Date(Date.now()+paymentWindowMinutes*60_000).toISOString();
+  if (status==='Отменена') order.paymentExpiresAt=null;
   order.events ||= [{status:'На рассмотрении',at:order.created}];
   order.events.push({status,at:new Date().toISOString(),actor});
 }

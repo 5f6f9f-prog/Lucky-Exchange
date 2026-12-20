@@ -25,8 +25,8 @@ def block(draw,text,xy,face,color,width,leading):
         draw.text((x,y),line,font=face,fill=color,anchor='lt')
         y+=leading
     return y
-cta={'en':'Open mini app','de':'Mini-App öffnen','fr':'Ouvrir la mini-app'}
-for lang in ('en','de','fr'):
+cta={'en':'Open mini app','de':'Mini-App öffnen','fr':'Ouvrir la mini-app','ru':'Открыть обмен'}
+for lang in ('en','de','fr','ru'):
     folder=out/lang;folder.mkdir(exist_ok=True)
     for i,entry in enumerate(copy,1):
         art=Image.open(root/f'creative/art/orbit-{i:02}.webp').convert('RGB')
@@ -54,4 +54,4 @@ for lang in ('en','de','fr'):
             d.rounded_rectangle((64,1242,426,1314),radius=36,fill=blue if mode==0 else white)
             d.text((88,1278),cta[lang],font=font(25,True),fill=white if mode==0 else navy,anchor='lm')
         canvas.save(folder/f'lucky-{i:02}-{lang}.jpg',quality=91,subsampling=0,optimize=True)
-print(f'Rendered 36 posters to {out}')
+print(f'Rendered {len(copy)*4} posters to {out}')

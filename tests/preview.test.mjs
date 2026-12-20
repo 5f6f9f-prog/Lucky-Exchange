@@ -25,3 +25,18 @@ test('offline preview mock supports quotes and cancellation',async()=>{
   assert.equal(cancelled.status,'Отменена');
   assert.equal((await call('orders')).orders.length,1);
 });
+
+test('wallet check page opens AML Rescan as a third-party service',()=>{
+  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+  const translations=JSON.parse(readFileSync(new URL('../public/translations.json',import.meta.url),'utf8'));
+  assert.match(html,/id="page-aml"/);
+  assert.match(html,/https:\/\/get-check\.me\/\?r=JiOb6Fw04sCc/);
+  assert.match(html,/data-external-aml/);
+  assert.match(app,/aml:'Проверка кошелька'/);
+  assert.match(html,/Отчёт AML Rescan не одобряет заявку автоматически/);
+  for(const [key,values] of Object.entries(translations)) {
+    assert.equal(values.length,4,`translation count for ${key}`);
+    assert.ok(values.every(value=>typeof value==='string'&&value.trim()),`empty translation for ${key}`);
+  }
+});

@@ -52,6 +52,7 @@ test('manual AML review is required before processing',()=>{
   setAmlStatus(order,'review','manager');
   setAmlStatus(order,'approved','manager');
   assert.equal(order.amlHistory.length,2);
+  changeStatus(order,'Ожидает оплаты','manager');
   changeStatus(order,'Обработана','manager');
   assert.throws(()=>setAmlStatus(order,'review','manager'));
 });

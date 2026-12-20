@@ -9,8 +9,8 @@ if (existsSync(envPath)) {
 }
 export const config={
   port:Number(process.env.PORT||3000),host:process.env.HOST||'127.0.0.1',
-  priceMode:process.env.PRICE_MODE||'static', priceKey:process.env.COINGECKO_DEMO_KEY||'',
-  demo:process.env.DEMO_MODE!=='false', token:process.env.BOT_TOKEN||'',
+  priceMode:process.env.PRICE_MODE||'static', priceKey:process.env.COINGECKO_API_KEY||'',
+  paymentWindowMinutes:Number(process.env.PAYMENT_WINDOW_MINUTES||30), token:process.env.BOT_TOKEN||'',
   url:process.env.MINI_APP_URL||'', manager:process.env.MANAGER_CHAT_ID||'',
   operator:process.env.OPERATOR_NAME||'[Operator name required]',
   email:process.env.OPERATOR_EMAIL||'[Operator email required]',
@@ -18,7 +18,7 @@ export const config={
 };
 export function validateConfig() {
   if (!['static','coingecko'].includes(config.priceMode)) throw Error('Неизвестный PRICE_MODE');
-  if (!config.demo) throw Error('Реальные операции не реализованы. Используйте DEMO_MODE=true.');
+  if (!Number.isInteger(config.paymentWindowMinutes) || config.paymentWindowMinutes<1 || config.paymentWindowMinutes>1440) throw Error('PAYMENT_WINDOW_MINUTES должен быть от 1 до 1440');
   if (config.url && !config.url.startsWith('https://')) throw Error('MINI_APP_URL должен использовать HTTPS');
   if (config.token && (!config.url || !config.manager)) throw Error('Для бота нужны MINI_APP_URL и MANAGER_CHAT_ID');
 }
