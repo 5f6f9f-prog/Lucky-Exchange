@@ -61,4 +61,4 @@ The Inter fonts and their OFL license are included in creative/fonts. The poster
 
 ## Creative broadcasts
 
-Users opt in with `/promos` and can unsubscribe at any time with `/nopromo`. The active manager can list the 15 image-and-caption creatives with `/creatives` and send one to opted-in users with `/creative <number>`. The manager link in each broadcast uses the current manager set by `/setmanager <telegram_user_id>`. The Friday offer expires at 23:59 Moscow time on 25 December 2026.
+The active manager can list 15 image-and-caption creatives with `/creatives`, broadcast one to users who have started the bot or submitted a request with `/creative <number>`, and preview one in the manager chat with `/creativepreview <number>`. The manager button uses the current manager set by `/setmanager <telegram_user_id>`. The Friday offer expires at 23:59 Moscow time on 25 December 2026.

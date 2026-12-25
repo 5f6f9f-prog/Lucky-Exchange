@@ -19,7 +19,6 @@ mkdirSync(dataDir,{recursive:true,mode:0o700});
 const dbPath=path.join(dataDir,'store.json');
 const db=existsSync(dbPath)?JSON.parse(readFileSync(dbPath,'utf8')):{orders:[],consents:[],outbox:[],routes:{}};
 db.languages ||= {};
-db.promoSubscribers ||= [];
 db.managerChatId=String(db.managerChatId||config.manager||'');
 function save() {
   writeFileSync(dbPath+'.tmp',JSON.stringify(db,null,2),{mode:0o600});
@@ -36,7 +35,6 @@ function documentText(type,lang='en') {
     .replaceAll('{{JURISDICTION}}',config.jurisdiction);
 }
 const amlStates=AML_STATES;
-const promoCopy={"en":{"intro":"Get Lucky Exchange news, promotions and discounts. You can stop at any time with /nopromo.","yes":"Get promotions","no":"Stop promotions","on":"You’re subscribed to Lucky Exchange promotions.","off":"You’ve unsubscribed from promotional messages."},"de":{"intro":"Erhalten Sie Neuigkeiten, Aktionen und Rabatte von Lucky Exchange. Sie können den Empfang jederzeit mit /nopromo beenden.","yes":"Aktionen erhalten","no":"Aktionen abbestellen","on":"Sie erhalten jetzt Aktionen von Lucky Exchange.","off":"Sie erhalten keine Werbenachrichten mehr."},"fr":{"intro":"Recevez les actualités, offres et réductions de Lucky Exchange. Vous pouvez arrêter à tout moment avec /nopromo.","yes":"Recevoir les offres","no":"Se désabonner","on":"Vous recevrez les offres de Lucky Exchange.","off":"Vous ne recevrez plus de messages promotionnels."},"ru":{"intro":"Получайте новости, скидки и акции Lucky Exchange. Отказаться можно в любой момент командой /nopromo.","yes":"Получать акции","no":"Отписаться","on":"Вы подписались на новости и акции Lucky Exchange.","off":"Рассылка акций отключена."}};
 function amlLabel(state,lang='en') {
   const labels={
     en:['Pending','In review','Approved','Not approved'],
@@ -282,6 +280,15 @@ function creativeData(number,lang) {
   const caption=item.caption[language(lang)]||item.caption.en;
   return {file:path.join(root,item.photo),caption,expiresAt:item.expiresAt||null};
 }
+function broadcastRecipients() {
+  const ids=[
+    ...Object.keys(db.languages||{}),
+    ...(db.consents||[]).map(item=>item.userId),
+    ...(db.orders||[]).map(item=>item.userId),
+    ...(db.outbox||[]).map(item=>item.userId)
+  ];
+  return [...new Set(ids.map(String).filter(userId=>/^[1-9]\d{4,19}$/.test(userId)))];
+}
 function managerLinkKeyboard() {
   const manager=activeManager();
   const button=/^[1-9]\d{4,19}$/.test(manager)
@@ -326,14 +333,6 @@ async function handleUpdate(u) {
     else if (c.data==='nav:about') await sendCard(uid,uiLabels(lang).about,copy.about,backKeyboard(lang));
     else if (c.data==='nav:home') await sendCard(uid,'Lucky Exchange',uiLabels(lang).welcome,appButton(lang));
     else if (c.data==='manager') await sendCard(uid,uiLabels(lang).help,copy.message,backKeyboard(lang));
-    else if (c.data==='promos:subscribe') {
-      db.languages[uid]=lang;
-      if (!db.promoSubscribers.includes(uid)) db.promoSubscribers.push(uid);
-      save();await send(uid,promoCopy[lang].on);
-    } else if (c.data==='promos:unsubscribe') {
-      db.promoSubscribers=db.promoSubscribers.filter(user=>String(user)!==uid);
-      save();await send(uid,promoCopy[lang].off);
-    }
     else if (c.data==='accept_documents:'+DOC_VERSION) {
       consent(uid,true,true);save();await send(uid,copy.accepted+' '+DOC_VERSION);
     }
@@ -351,7 +350,7 @@ async function handleUpdate(u) {
     save();
     return send(chat,'Менеджер для новых заявок и обращений изменён на '+nextManager+'. Если менеджер ещё не запускал бота, пусть сначала отправит /start.');
   }
-  if (cmd==='creative' || cmd==='creatives') {
+  if (cmd==='creative' || cmd==='creatives' || cmd==='creativepreview') {
     if (chat!==activeManager() || !await managerAllowed(chat,uid)) return send(chat,'Команда доступна только действующему менеджеру.');
     if (cmd==='creatives') {
       const labels=[
@@ -361,19 +360,23 @@ async function handleUpdate(u) {
         'Отзыв и персональная скидка','GREEN FRIDAY: промокод GREENFRIDAY'
       ];
       return send(chat,'Креативы Lucky Exchange (1–'+creativeCount+'):\n'+labels.map((label,index)=>(index+1)+'. '+label).join('\n')+
-        '\n\nРассылка: /creative 1. Получают её только подписчики /promos.');
+        '\n\nРассылка всем пользователям бота: /creative 1. Тест в этом чате: /creativepreview 1.');
     }
     const [,rawNumber]=m.text.trim().split(/\s+/);
-    if (!/^\d{1,2}$/.test(rawNumber||'')) return send(chat,'Использование: /creative 1–'+creativeCount+'\nСписок креативов: /creatives');
+    if (!/^\d{1,2}$/.test(rawNumber||'')) return send(chat,'Использование: /'+cmd+' 1–'+creativeCount+'\nСписок креативов: /creatives');
     const number=Number(rawNumber);
     if (number<1 || number>creativeCount) return send(chat,'Номер креатива должен быть от 1 до '+creativeCount+'.');
-    const russian=creativeData(number,'ru');
-    if (russian?.expiresAt && Date.now()>Date.parse(russian.expiresAt)) return send(chat,'Срок действия этого креатива закончился.');
-    const recipients=[...new Set(db.promoSubscribers.map(String))];
-    if (!recipients.length) return send(chat,'Подписчиков пока нет. Пользователи могут включить рассылку командой /promos.');
+    const campaign=creativeData(number,lang);
+    if (campaign?.expiresAt && Date.now()>Date.parse(campaign.expiresAt)) return send(chat,'Срок действия этого креатива закончился.');
+    if (cmd==='creativepreview') {
+      await sendCreative(chat,campaign);
+      return send(chat,'Тестовый креатив №'+number+' отправлен в этот чат.');
+    }
+    const recipients=broadcastRecipients();
+    if (!recipients.length) return send(chat,'Пока нет пользователей для рассылки. Пользователь появляется после /start в боте или первой заявки.');
     if (creativeBroadcast) return send(chat,'Рассылка уже выполняется. Дождитесь отчёта.');
     creativeBroadcast=true;
-    await send(chat,'Начинаю рассылку креатива №'+number+' подписчикам: '+recipients.length+'.');
+    await send(chat,'Начинаю рассылку креатива №'+number+' всем пользователям бота: '+recipients.length+'.');
     void broadcastCreative(number,recipients,chat).catch(async error=>{
       console.error('Creative broadcast failed:',String(error?.message||'unknown').replaceAll(config.token,'[redacted]'));
       await send(chat,'Рассылка прервалась из-за ошибки.').catch(()=>{});
@@ -433,17 +436,6 @@ async function handleUpdate(u) {
     return;
   }
   if (m.chat.type!=='private') return;
-  if (cmd==='promos') {
-    db.languages[uid]=lang;save();
-    return send(chat,promoCopy[lang].intro,{reply_markup:{inline_keyboard:[[
-      {text:promoCopy[lang].yes,callback_data:'promos:subscribe'},
-      {text:promoCopy[lang].no,callback_data:'promos:unsubscribe'}
-    ]]}});
-  }
-  if (cmd==='nopromo') {
-    db.promoSubscribers=db.promoSubscribers.filter(user=>String(user)!==uid);
-    save();return send(chat,promoCopy[lang].off);
-  }
   if (cmd==='language') return sendCard(chat,copy.language,copy.choose,languageKeyboard(lang));
   if (cmd==='help') return send(chat,copy.helpText,{parse_mode:'HTML',reply_markup:appButton(lang)});
   if (cmd==='support') return sendCard(chat,uiLabels(lang).help,copy.supportHint,backKeyboard(lang));
@@ -474,7 +466,6 @@ async function handleUpdate(u) {
 let flushing=false, creativeBroadcast=false;
 async function broadcastCreative(number,recipients,managerChat) {
   let sent=0,failed=0;
-  const blocked=new Set();
   for (const recipient of recipients) {
     try {
       const lang=userLanguage(recipient,'en');
@@ -484,16 +475,10 @@ async function broadcastCreative(number,recipients,managerChat) {
       }
       await sendCreative(recipient,campaign);
       sent++;
-    } catch (error) {
+    } catch {
       failed++;
-      const message=String(error?.message||'');
-      if (/blocked by the user|user is deactivated|chat not found/i.test(message)) blocked.add(recipient);
     }
     await new Promise(resolve=>setTimeout(resolve,60));
-  }
-  if (blocked.size) {
-    db.promoSubscribers=db.promoSubscribers.filter(user=>!blocked.has(String(user)));
-    save();
   }
   await send(managerChat,'Рассылка креатива №'+number+' завершена. Доставлено: '+sent+'; ошибок: '+failed+'.');
 }

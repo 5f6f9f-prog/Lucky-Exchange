@@ -29,7 +29,7 @@ export const botCopy={
     orderCancelledBody:'The payment window expired or the operator closed the request. You can create a new request with an updated rate.',
     userCancelled:'You cancelled this request. You can create a new one.',
     orderLabel:'Request',amlApproved:'AML review passed. The operator will send the next instructions shortly.',amlRejected:'The wallet did not pass the AML review. This request is closed. Contact the team if you think this is a mistake.',
-    command:['Open Lucky Exchange','Help and bot commands','Open the mini app','My requests','Contact a manager','Contact support','About the service','Privacy policy','Terms of service','Accept documents','Change language','Promotions and discounts'],
+    command:['Open Lucky Exchange','Help and bot commands','Open the mini app','My requests','Contact a manager','Contact support','About the service','Privacy policy','Terms of service','Accept documents','Change language'],
     status:'Request status',aml:'AML review',description:'Request crypto-to-cash, crypto-to-crypto or crypto-to-card. Manual wallet AML review comes before payment details.',
     short:'Currency estimates and requests · AML review'
   },
@@ -49,7 +49,7 @@ export const botCopy={
     orderCancelledBody:'Die Zahlungsfrist ist abgelaufen oder das Team hat die Anfrage geschlossen. Sie können eine neue Anfrage mit aktualisiertem Kurs erstellen.',
     userCancelled:'Sie haben diese Anfrage storniert. Sie können eine neue erstellen.',
     orderLabel:'Anfrage',amlApproved:'AML-Prüfung bestanden. Das Team sendet Ihnen in Kürze die nächsten Schritte.',amlRejected:'Die Wallet hat die AML-Prüfung nicht bestanden. Diese Anfrage wurde geschlossen. Kontaktieren Sie das Team, wenn Sie glauben, dass dies ein Fehler ist.',
-    command:['Lucky Exchange öffnen','Hilfe und Bot-Befehle','Mini-App öffnen','Meine Anfragen','Team kontaktieren','Support kontaktieren','Über den Dienst','Datenschutzerklärung','Vertragsbedingungen','Dokumente bestätigen','Sprache ändern','Aktionen und Rabatte'],
+    command:['Lucky Exchange öffnen','Hilfe und Bot-Befehle','Mini-App öffnen','Meine Anfragen','Team kontaktieren','Support kontaktieren','Über den Dienst','Datenschutzerklärung','Vertragsbedingungen','Dokumente bestätigen','Sprache ändern'],
     status:'Anfragestatus',aml:'AML-Prüfung',description:'Krypto gegen Bargeld, Karte oder Krypto anfragen. Vor Zahlungsdaten wird die Absender-Wallet manuell auf AML geprüft.',
     short:'Richtkurse und Anfragen · AML-Prüfung'
   },
@@ -69,7 +69,7 @@ export const botCopy={
     orderCancelledBody:'Le délai de paiement a expiré ou un conseiller a clôturé la demande. Vous pouvez en créer une nouvelle avec un taux actualisé.',
     userCancelled:'Vous avez annulé cette demande. Vous pouvez en créer une nouvelle.',
     orderLabel:'Demande',amlApproved:'Contrôle LCB-FT validé. Un conseiller vous enverra bientôt les prochaines instructions.',amlRejected:'Le portefeuille n’a pas passé le contrôle AML. Cette demande est clôturée. Contactez le conseiller si vous pensez qu’il s’agit d’une erreur.',
-    command:['Ouvrir Lucky Exchange','Aide et commandes du bot','Ouvrir la mini-app','Mes demandes','Contacter un conseiller','Contacter le support','À propos du service','Politique de confidentialité','Conditions de service','Accepter les documents','Changer de langue','Promotions et réductions'],
+    command:['Ouvrir Lucky Exchange','Aide et commandes du bot','Ouvrir la mini-app','Mes demandes','Contacter un conseiller','Contacter le support','À propos du service','Politique de confidentialité','Conditions de service','Accepter les documents','Changer de langue'],
     status:'Statut de la demande',aml:'Examen LCB-FT',description:'Demandez un échange crypto contre espèces, carte ou crypto. Le portefeuille est vérifié manuellement avant les modalités de paiement.',
     short:'Estimations et demandes · Examen LCB-FT'
   },
@@ -90,10 +90,10 @@ export const botCopy={
     orderCancelledBody:'Истёк срок оплаты или оператор закрыл заявку. Можно создать новую — курс пересчитается.',
     userCancelled:'Вы сами отменили заявку. Можно создать новую.',
     orderLabel:'Заявка',amlApproved:'Проверка AML пройдена. Оператор скоро пришлёт дальнейшие инструкции.',amlRejected:'Кошелёк не прошёл AML-проверку. Заявка закрыта. Если считаете, что это ошибка, напишите менеджеру.',
-    command:['Открыть Lucky Exchange','Помощь и команды','Открыть мини-приложение','Мои заявки','Связаться с менеджером','Поддержка','О сервисе','Политика конфиденциальности','Договор оферты','Принять документы','Сменить язык','Новости и акции'],
+    command:['Открыть Lucky Exchange','Помощь и команды','Открыть мини-приложение','Мои заявки','Связаться с менеджером','Поддержка','О сервисе','Политика конфиденциальности','Договор оферты','Принять документы','Сменить язык'],
     status:'Статус заявки',aml:'AML-проверка',
     description:'Крипта на карту, наличные или другую крипту. Оператор вручную проверяет кошелёк по AML до отправки реквизитов.',
     short:'Обмен криптовалют · Заявки оператору'}
 };
-export const commandNames=['start','help','exchange','orders','manager','support','about','privacy','offer','consent','language','promos'];
+export const commandNames=['start','help','exchange','orders','manager','support','about','privacy','offer','consent','language'];
 export const commandsFor=lang=>commandNames.map((command,i)=>({command,description:botCopy[language(lang)].command[i]}));
