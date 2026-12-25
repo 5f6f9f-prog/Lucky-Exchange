@@ -1,0 +1,35 @@
+[
+  {
+    "id": 13,
+    "photo": "creative/broadcast/payout.jpg",
+    "expiresAt": null,
+    "caption": {
+      "ru": "Дорогие клиенты!\n\n💳 PAYOUT — выплаты на банковские карты по СБП и C2C.\n\n📉 Пониженная комиссия на вывод — 5%.\n✅ Выплаты от 5 000 ₽\n✅ Обработка каждой заявки\n✅ Условия можно уточнить у менеджера\n\nСоздайте заявку, выберите направление PAYOUT и согласуйте детали с менеджером Lucky Exchange.",
+      "en": "Dear clients!\n\n💳 PAYOUT — card payouts via SBP and C2C.\n\n📉 Reduced withdrawal commission: 5%.\n✅ Payouts from 5,000 RUB\n✅ Each request is reviewed\n✅ Ask the manager about current terms\n\nCreate a request, choose PAYOUT, and confirm the details with a Lucky Exchange manager.",
+      "de": "Liebe Kundinnen und Kunden!\n\n💳 PAYOUT — Auszahlungen auf Bankkarten über SBP und C2C.\n\n📉 Reduzierte Auszahlungsgebühr: 5 %.\n✅ Auszahlungen ab 5.000 RUB\n✅ Jede Anfrage wird geprüft\n✅ Aktuelle Bedingungen beim Manager erfragen\n\nErstellen Sie eine Anfrage, wählen Sie PAYOUT und stimmen Sie die Details mit dem Lucky Exchange Manager ab.",
+      "fr": "Chers clients !\n\n💳 PAYOUT — versements sur carte bancaire via SBP et C2C.\n\n📉 Frais de retrait réduits : 5 %.\n✅ Versements à partir de 5 000 RUB\n✅ Chaque demande est examinée\n✅ Demandez les conditions actuelles au conseiller\n\nCréez une demande, choisissez PAYOUT et confirmez les détails avec un conseiller Lucky Exchange."
+    }
+  },
+  {
+    "id": 14,
+    "photo": "creative/broadcast/review.jpg",
+    "expiresAt": null,
+    "caption": {
+      "ru": "🍀 ТВОЙ ОТЗЫВ — ТВОЯ СКИДКА! 💚\n\n🎁 Уже совершили обмен в Lucky Exchange? Оставьте честный отзыв и получите персональный промокод на следующий обмен.\n\n💎 Бонус выдаётся независимо от оценки. Один промокод на клиента, скидки не суммируются.\n\n🍀 Lucky Exchange — делитесь впечатлениями и обменивайтесь с выгодой!",
+      "en": "🍀 YOUR REVIEW — YOUR DISCOUNT! 💚\n\n🎁 Completed an exchange with Lucky Exchange? Leave an honest review and receive a personal promo code for your next exchange.\n\n💎 The bonus is given regardless of the rating. One code per client; discounts cannot be combined.\n\n🍀 Share your experience and exchange for less with Lucky Exchange!",
+      "de": "🍀 DEINE BEWERTUNG — DEIN RABATT! 💚\n\n🎁 Haben Sie bereits bei Lucky Exchange getauscht? Hinterlassen Sie eine ehrliche Bewertung und erhalten Sie einen persönlichen Rabattcode für den nächsten Tausch.\n\n💎 Der Bonus gilt unabhängig von der Bewertung. Ein Code pro Kunde; Rabatte sind nicht kombinierbar.\n\n🍀 Teilen Sie Ihre Erfahrung und tauschen Sie günstiger mit Lucky Exchange!",
+      "fr": "🍀 VOTRE AVIS — VOTRE RÉDUCTION ! 💚\n\n🎁 Vous avez déjà effectué un échange avec Lucky Exchange ? Laissez un avis honnête et recevez un code promo personnel pour votre prochain échange.\n\n💎 Le bonus est accordé quelle que soit la note. Un code par client, réductions non cumulables.\n\n🍀 Partagez votre expérience et échangez à meilleur prix avec Lucky Exchange !"
+    }
+  },
+  {
+    "id": 15,
+    "photo": "creative/broadcast/green-friday.jpg",
+    "expiresAt": "2026-12-25T20:59:00.000Z",
+    "caption": {
+      "ru": "💚 GREEN FRIDAY — ЗЕЛЁНАЯ ПЯТНИЦА! 🍀\n\n🔥 Сегодня комиссия выгоднее: скидка 2% на комиссию при покупке криптовалюты.\n\n🎟 Промокод: GREENFRIDAY\n⏳ Действует сегодня до 23:59 по Москве.\n\n🍀 Lucky Exchange — сделайте свою пятницу зеленее!",
+      "en": "💚 GREEN FRIDAY! 🍀\n\n🔥 Get 2% off the commission when buying cryptocurrency today.\n\n🎟 Promo code: GREENFRIDAY\n⏳ Valid today until 23:59 Moscow time.\n\n🍀 Make your Friday greener with Lucky Exchange!",
+      "de": "💚 GREEN FRIDAY! 🍀\n\n🔥 Heute erhalten Sie 2 % Rabatt auf die Gebühr beim Kauf von Kryptowährung.\n\n🎟 Aktionscode: GREENFRIDAY\n⏳ Heute gültig bis 23:59 Uhr Moskauer Zeit.\n\n🍀 Machen Sie Ihren Freitag grüner mit Lucky Exchange!",
+      "fr": "💚 GREEN FRIDAY ! 🍀\n\n🔥 Bénéficiez aujourd’hui de 2 % de réduction sur les frais lors de l’achat de cryptomonnaies.\n\n🎟 Code promo : GREENFRIDAY\n⏳ Valable aujourd’hui jusqu’à 23 h 59, heure de Moscou.\n\n🍀 Rendez votre vendredi plus vert avec Lucky Exchange !"
+    }
+  }
+]

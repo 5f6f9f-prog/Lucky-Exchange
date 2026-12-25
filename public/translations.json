@@ -1217,24 +1217,6 @@
     "Vérifiez le portefeuille avant tout envoi",
     "Проверьте кошелёк, прежде чем отправлять"
   ],
-  "Оценка внешнего AML-сервиса и отдельное решение оператора перед реквизитами.": [
-    "An external AML assessment, followed by a separate operator review before payment details.",
-    "Eine externe AML-Bewertung und eine separate Prüfung durch das Team, bevor Zahlungsdaten folgen.",
-    "Une évaluation AML externe, puis un contrôle distinct par le conseiller avant les modalités de paiement.",
-    "Оценка внешнего AML-сервиса и отдельное решение оператора перед реквизитами."
-  ],
-  "Проверить адрес": [
-    "Check address",
-    "Adresse prüfen",
-    "Vérifier l’adresse",
-    "Проверить адрес"
-  ],
-  "Предварительно оцените адрес в AML Rescan, затем дождитесь отдельной проверки оператора Lucky Exchange.": [
-    "Get a preliminary address assessment with AML Rescan, then wait for a separate review by a Lucky Exchange operator.",
-    "Lassen Sie die Adresse vorab mit AML Rescan bewerten und warten Sie danach auf die separate Prüfung durch Lucky Exchange.",
-    "Obtenez une première évaluation avec AML Rescan, puis attendez le contrôle distinct d’un conseiller Lucky Exchange.",
-    "Предварительно оцените адрес в AML Rescan, затем дождитесь отдельной проверки оператора Lucky Exchange."
-  ],
   "ВНЕШНИЙ СЕРВИС": [
     "THIRD-PARTY SERVICE",
     "EXTERNER DIENST",
@@ -1246,12 +1228,6 @@
     "3 Prüfungen für neue Nutzer",
     "3 vérifications pour les nouveaux utilisateurs",
     "3 проверки для новых пользователей"
-  ],
-  "Проверка адреса в AML Rescan": [
-    "Address check with AML Rescan",
-    "Adressprüfung mit AML Rescan",
-    "Vérification d’adresse avec AML Rescan",
-    "Проверка адреса в AML Rescan"
   ],
   "Сторонний сервис анализирует публичный адрес и показывает оценку риска в процентах и категории, которые сам сервис считает подозрительными.": [
     "The third-party service analyses a public address and displays a risk score in percent and categories it identifies as suspicious.",
@@ -1295,18 +1271,6 @@
     "Le service affiche un score de risque de 0 à 100 %",
     "Сервис показывает оценку риска от 0 до 100%"
   ],
-  "Перейти к AML Rescan": [
-    "Open AML Rescan",
-    "AML Rescan öffnen",
-    "Ouvrir AML Rescan",
-    "Перейти к AML Rescan"
-  ],
-  "На сайте AML Rescan указаны 3 бесплатные проверки для новых пользователей и платные пакеты. Тарифы, доступность и правила обработки данных определяет сторонний сервис.": [
-    "AML Rescan lists 3 free checks for new users and paid packages. The third-party service sets its pricing, availability and data-handling rules.",
-    "AML Rescan nennt 3 kostenlose Prüfungen für neue Nutzer und kostenpflichtige Pakete. Preise, Verfügbarkeit und Datenverarbeitung legt der Drittanbieter fest.",
-    "AML Rescan indique 3 vérifications gratuites pour les nouveaux utilisateurs et des forfaits payants. Le service tiers définit ses tarifs, sa disponibilité et ses règles de traitement des données.",
-    "На сайте AML Rescan указаны 3 бесплатные проверки для новых пользователей и платные пакеты. Тарифы, доступность и правила обработки данных определяет сторонний сервис."
-  ],
   "РУЧНАЯ ПРОВЕРКА": [
     "MANUAL REVIEW",
     "MANUELLE PRÜFUNG",
@@ -1318,12 +1282,6 @@
     "Das Team prüft die Anfrage",
     "Un conseiller examine la demande",
     "Заявку смотрит менеджер"
-  ],
-  "Отчёт AML Rescan не одобряет заявку автоматически. Оператор Lucky Exchange отдельно проверяет адрес до отправки реквизитов.": [
-    "An AML Rescan report does not approve a request automatically. A Lucky Exchange operator separately reviews the address before sharing payment details.",
-    "Ein AML-Rescan-Bericht genehmigt die Anfrage nicht automatisch. Ein Mitarbeiter von Lucky Exchange prüft die Adresse separat, bevor Zahlungsdaten mitgeteilt werden.",
-    "Un rapport AML Rescan n’approuve pas automatiquement une demande. Un conseiller Lucky Exchange vérifie séparément l’adresse avant de communiquer les modalités de paiement.",
-    "Отчёт AML Rescan не одобряет заявку автоматически. Оператор Lucky Exchange отдельно проверяет адрес до отправки реквизитов."
   ],
   "Обычно 3–10 минут": [
     "Usually 3–10 minutes",
@@ -1343,23 +1301,11 @@
     "Sanctions et facteurs de risque",
     "Санкции и риск-факторы"
   ],
-  "AML Rescan указывает среди факторов санкции, миксеры, украденные средства, дарк-маркеты и мошеннические источники. Полный список — на сайте сервиса.": [
-    "AML Rescan lists sanctions, mixers, stolen funds, darknet markets and fraudulent sources among its risk factors. See the service website for the full list.",
-    "AML Rescan nennt Sanktionen, Mixer, gestohlene Gelder, Darknet-Märkte und betrügerische Quellen als Risikofaktoren. Die vollständige Liste steht auf der Website des Dienstes.",
-    "AML Rescan mentionne les sanctions, les mixeurs, les fonds volés, les marchés du darknet et les sources frauduleuses parmi ses facteurs de risque. Consultez le site du service pour la liste complète.",
-    "AML Rescan указывает среди факторов санкции, миксеры, украденные средства, дарк-маркеты и мошеннические источники. Полный список — на сайте сервиса."
-  ],
   "История адреса": [
     "Address history",
     "Adressverlauf",
     "Historique de l’adresse",
     "История адреса"
-  ],
-  "По описанию AML Rescan, анализируются история кошелька и связанные с ним транзакции.": [
-    "According to AML Rescan, the service analyses wallet history and related transactions.",
-    "Laut AML Rescan analysiert der Dienst den Wallet-Verlauf und damit verbundene Transaktionen.",
-    "Selon AML Rescan, le service analyse l’historique du portefeuille et les transactions associées.",
-    "По описанию AML Rescan, анализируются история кошелька и связанные с ним транзакции."
   ],
   "Оценка риска": [
     "Risk score",
@@ -1372,12 +1318,6 @@
     "Der Dienst zeigt das Risiko in Prozent an. Dies ist ein Hinweis und keine Garantie dafür, dass eine Börse die Adresse akzeptiert oder eine Überweisung gelingt.",
     "Le service affiche le risque en pourcentage. Il s’agit d’un indicateur, pas d’une garantie d’acceptation par une plateforme ni de réussite du transfert.",
     "Сервис показывает риск в процентах. Это ориентир, а не гарантия принятия адреса биржей или успешного перевода."
-  ],
-  "В форме AML Rescan адрес вводится вручную. Указывайте только публичный адрес кошелька. Никому не передавайте seed-фразу, приватный ключ или пароль и не отправляйте средства до подтверждения оператора.": [
-    "The AML Rescan form asks you to enter the address manually. Enter only a public wallet address. Never share a seed phrase, private key or password, and do not send funds until the operator confirms the request.",
-    "Im AML-Rescan-Formular geben Sie die Adresse manuell ein. Tragen Sie nur eine öffentliche Wallet-Adresse ein. Geben Sie niemals Seed-Phrase, privaten Schlüssel oder Passwort weiter und senden Sie kein Geld, bevor das Team die Anfrage bestätigt.",
-    "Le formulaire AML Rescan demande de saisir l’adresse manuellement. Indiquez uniquement une adresse publique. Ne partagez jamais de phrase de récupération, de clé privée ou de mot de passe, et n’envoyez pas de fonds avant la confirmation du conseiller.",
-    "В форме AML Rescan адрес вводится вручную. Указывайте только публичный адрес кошелька. Никому не передавайте seed-фразу, приватный ключ или пароль и не отправляйте средства до подтверждения оператора."
   ],
   "← Вернуться к обмену": [
     "← Back to exchange",
@@ -1558,5 +1498,101 @@
     "Warten Sie zuerst auf die AML-Freigabe und die Zahlungsanweisungen des Teams",
     "Attendez d’abord la validation AML et les instructions de paiement du conseiller",
     "Сначала дождитесь одобрения AML и реквизитов менеджера"
+  ],
+  "Менеджер вручную проверит адрес до оплаты и ответит на вопросы по обмену.": [
+    "Before payment, the manager manually reviews the wallet address and answers questions about the exchange.",
+    "Vor der Zahlung prüft das Team die Wallet-Adresse manuell und beantwortet Fragen zum Umtausch.",
+    "Avant le paiement, le conseiller vérifie manuellement l’adresse du portefeuille et répond à vos questions sur l’échange.",
+    "Менеджер вручную проверит адрес до оплаты и ответит на вопросы по обмену."
+  ],
+  "СВЯЗЬ С МЕНЕДЖЕРОМ": [
+    "CONTACT THE MANAGER",
+    "KONTAKT ZUM TEAM",
+    "CONTACTER LE CONSEILLER",
+    "СВЯЗЬ С МЕНЕДЖЕРОМ"
+  ],
+  "Есть вопрос по кошельку?": [
+    "Question about your wallet?",
+    "Frage zu Ihrer Wallet?",
+    "Une question sur votre portefeuille ?",
+    "Есть вопрос по кошельку?"
+  ],
+  "Напишите менеджеру Lucky Exchange. Он объяснит, как проходит проверка адреса и что нужно для заявки.": [
+    "Message the Lucky Exchange manager. They can explain the wallet review and what you need for a request.",
+    "Schreiben Sie dem Lucky Exchange Team. Es erklärt die Wallet-Prüfung und was Sie für eine Anfrage benötigen.",
+    "Écrivez au conseiller Lucky Exchange. Il vous expliquera le contrôle du portefeuille et les informations nécessaires pour une demande.",
+    "Напишите менеджеру Lucky Exchange. Он объяснит, как проходит проверка адреса и что нужно для заявки."
+  ],
+  "Расскажите, что нужно": [
+    "Tell us what you need",
+    "Sagen Sie uns, was Sie benötigen",
+    "Dites-nous ce dont vous avez besoin",
+    "Расскажите, что нужно"
+  ],
+  "Вопрос по проверке, заявке или обмену": [
+    "A question about the review, a request or an exchange",
+    "Frage zur Prüfung, Anfrage oder zum Umtausch",
+    "Une question sur le contrôle, une demande ou un échange",
+    "Вопрос по проверке, заявке или обмену"
+  ],
+  "Получите ответ менеджера": [
+    "Get an answer from the manager",
+    "Antwort vom Team erhalten",
+    "Obtenir une réponse du conseiller",
+    "Получите ответ менеджера"
+  ],
+  "Обсудите условия и следующие шаги": [
+    "Discuss the terms and next steps",
+    "Besprechen Sie die Bedingungen und die nächsten Schritte",
+    "Discutez des conditions et des prochaines étapes",
+    "Обсудите условия и следующие шаги"
+  ],
+  "Написать менеджеру": [
+    "Message the manager",
+    "Dem Team schreiben",
+    "Écrire au conseiller",
+    "Написать менеджеру"
+  ],
+  "Не отправляйте пароли, seed-фразы, приватные ключи или полные данные карты.": [
+    "Do not send passwords, seed phrases, private keys or full card details.",
+    "Senden Sie keine Passwörter, Seed-Phrasen, privaten Schlüssel oder vollständigen Kartendaten.",
+    "N’envoyez pas de mots de passe, de phrases de récupération, de clés privées ni de données complètes de carte.",
+    "Не отправляйте пароли, seed-фразы, приватные ключи или полные данные карты."
+  ],
+  "Проверка до оплаты": [
+    "Review before payment",
+    "Prüfung vor der Zahlung",
+    "Contrôle avant paiement",
+    "Проверка до оплаты"
+  ],
+  "Оператор вручную проверит адрес, указанный в заявке. Реквизиты отправляются после подтверждения.": [
+    "The operator manually reviews the address in your request. Payment details are sent after approval.",
+    "Das Team prüft die in der Anfrage angegebene Adresse manuell. Zahlungsdaten werden nach der Freigabe gesendet.",
+    "Le conseiller vérifie manuellement l’adresse indiquée dans la demande. Les modalités de paiement sont envoyées après validation.",
+    "Оператор вручную проверит адрес, указанный в заявке. Реквизиты отправляются после подтверждения."
+  ],
+  "Не переводите средства до подтверждения": [
+    "Do not transfer funds before approval",
+    "Überweisen Sie erst nach der Freigabe",
+    "N’envoyez pas de fonds avant validation",
+    "Не переводите средства до подтверждения"
+  ],
+  "Указывайте только публичный адрес кошелька. Не передавайте seed-фразу, приватный ключ или пароль. Дождитесь подтверждения менеджера перед переводом.": [
+    "Share only a public wallet address. Never send a seed phrase, private key or password. Wait for the manager’s approval before transferring funds.",
+    "Geben Sie nur eine öffentliche Wallet-Adresse an. Teilen Sie niemals Seed-Phrase, privaten Schlüssel oder Passwort. Warten Sie vor einer Überweisung auf die Freigabe des Teams.",
+    "Indiquez uniquement une adresse publique. Ne communiquez jamais de phrase de récupération, de clé privée ou de mot de passe. Attendez la validation du conseiller avant tout transfert.",
+    "Указывайте только публичный адрес кошелька. Не передавайте seed-фразу, приватный ключ или пароль. Дождитесь подтверждения менеджера перед переводом."
+  ],
+  "Есть вопрос по кошельку или обмену?": [
+    "Wallet or exchange question?",
+    "Frage zur Wallet oder zum Umtausch?",
+    "Une question sur le portefeuille ou l’échange ?",
+    "Есть вопрос по кошельку или обмену?"
+  ],
+  "Менеджер подскажет порядок проверки и поможет с заявкой.": [
+    "A manager can explain the review and help with your request.",
+    "Der Manager erklärt die Prüfung und hilft bei Ihrer Anfrage.",
+    "Le conseiller peut expliquer le contrôle et vous aider avec votre demande.",
+    "Менеджер подскажет порядок проверки и поможет с заявкой."
   ]
 }

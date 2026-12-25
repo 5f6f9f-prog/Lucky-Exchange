@@ -11,15 +11,21 @@ import {card,escapeHtml,navigation,languageKeyboard,backKeyboard,uiLabels,welcom
 
 validateConfig();
 const root=path.dirname(fileURLToPath(import.meta.url));
+const posterCopy=JSON.parse(readFileSync(path.join(root,'creative/poster-copy.json'),'utf8'));
+const addedCreatives=JSON.parse(readFileSync(path.join(root,'creative/promotions.json'),'utf8'));
+const creativeCount=posterCopy.length+addedCreatives.length;
 const dataDir=process.env.DATA_DIR?path.resolve(process.env.DATA_DIR):path.join(root,'data');
 mkdirSync(dataDir,{recursive:true,mode:0o700});
 const dbPath=path.join(dataDir,'store.json');
 const db=existsSync(dbPath)?JSON.parse(readFileSync(dbPath,'utf8')):{orders:[],consents:[],outbox:[],routes:{}};
 db.languages ||= {};
+db.promoSubscribers ||= [];
+db.managerChatId=String(db.managerChatId||config.manager||'');
 function save() {
   writeFileSync(dbPath+'.tmp',JSON.stringify(db,null,2),{mode:0o600});
   renameSync(dbPath+'.tmp',dbPath);
 }
+const activeManager=()=>String(db.managerChatId||config.manager||'');
 const sessions=new Map(), quotes=new Map(), rateLimits=new Map();
 const id=()=>randomBytes(18).toString('hex');
 const now=()=>new Date().toISOString();
@@ -30,6 +36,7 @@ function documentText(type,lang='en') {
     .replaceAll('{{JURISDICTION}}',config.jurisdiction);
 }
 const amlStates=AML_STATES;
+const promoCopy={"en":{"intro":"Get Lucky Exchange news, promotions and discounts. You can stop at any time with /nopromo.","yes":"Get promotions","no":"Stop promotions","on":"You’re subscribed to Lucky Exchange promotions.","off":"You’ve unsubscribed from promotional messages."},"de":{"intro":"Erhalten Sie Neuigkeiten, Aktionen und Rabatte von Lucky Exchange. Sie können den Empfang jederzeit mit /nopromo beenden.","yes":"Aktionen erhalten","no":"Aktionen abbestellen","on":"Sie erhalten jetzt Aktionen von Lucky Exchange.","off":"Sie erhalten keine Werbenachrichten mehr."},"fr":{"intro":"Recevez les actualités, offres et réductions de Lucky Exchange. Vous pouvez arrêter à tout moment avec /nopromo.","yes":"Recevoir les offres","no":"Se désabonner","on":"Vous recevrez les offres de Lucky Exchange.","off":"Vous ne recevrez plus de messages promotionnels."},"ru":{"intro":"Получайте новости, скидки и акции Lucky Exchange. Отказаться можно в любой момент командой /nopromo.","yes":"Получать акции","no":"Отписаться","on":"Вы подписались на новости и акции Lucky Exchange.","off":"Рассылка акций отключена."}};
 function amlLabel(state,lang='en') {
   const labels={
     en:['Pending','In review','Approved','Not approved'],
@@ -188,7 +195,7 @@ const server=http.createServer(async(req,res)=>{
       if (req.method==='POST' && p==='/api/support') {
         const b=await body(req), msg=typeof b.message==='string'?b.message.trim():'';
         if (msg.length<3 || msg.length>1500) throw Error('Введите сообщение от 3 до 1500 символов');
-        if (!config.token) return json(res,503,{error:'Поддержка сейчас недоступна'});
+        if (!config.token || !activeManager()) return json(res,503,{error:'Поддержка сейчас недоступна'});
         enqueue('Обращение пользователя '+user+'\n'+msg,user);save();
         return json(res,200,{ok:true});
       }
@@ -264,9 +271,40 @@ async function sendLongText(chat,text) {
   return result;
 }
 async function send(chat,text,extra={}) { return telegram('sendMessage',{chat_id:chat,text,...extra}); }
+function creativeData(number,lang) {
+  if (number<=posterCopy.length) {
+    const copy=posterCopy[number-1][language(lang)]||posterCopy[number-1].en;
+    const file=path.join(root,'creative','art','orbit-'+String(number).padStart(2,'0')+'.webp');
+    return {file,caption:copy.join('\n\n'),expiresAt:null};
+  }
+  const item=addedCreatives.find(entry=>entry.id===number);
+  if (!item) return null;
+  const caption=item.caption[language(lang)]||item.caption.en;
+  return {file:path.join(root,item.photo),caption,expiresAt:item.expiresAt||null};
+}
+function managerLinkKeyboard() {
+  const manager=activeManager();
+  const button=/^[1-9]\d{4,19}$/.test(manager)
+    ? {text:'💬 Связаться с менеджером',url:'tg://user?id='+manager}
+    : {text:'💬 Связаться с менеджером',callback_data:'manager'};
+  return {inline_keyboard:[[button]]};
+}
+async function sendCreative(chat,campaign) {
+  const form=new FormData();
+  form.set('chat_id',String(chat));
+  form.set('photo',new Blob([readFileSync(campaign.file)],{type:campaign.file.endsWith('.webp')?'image/webp':'image/jpeg'}),path.basename(campaign.file));
+  form.set('caption',campaign.caption);
+  form.set('reply_markup',JSON.stringify(managerLinkKeyboard()));
+  const response=await fetch('https://api.telegram.org/bot'+config.token+'/sendPhoto',{method:'POST',body:form,signal:AbortSignal.timeout(15000)});
+  const result=await response.json();
+  if (!result.ok) throw Error('Telegram API: '+result.description);
+  return result.result;
+}
+
 async function managerAllowed(chat,uid) {
-  if (!config.manager || chat!==config.manager) return false;
-  if (chat===uid) return true;
+  const manager=activeManager();
+  if (!manager || String(chat)!==manager) return false;
+  if (String(chat)===String(uid)) return true;
   if (!chat.startsWith('-')) return false;
   try {
     const member=await telegram('getChatMember',{chat_id:chat,user_id:Number(uid)});
@@ -288,6 +326,14 @@ async function handleUpdate(u) {
     else if (c.data==='nav:about') await sendCard(uid,uiLabels(lang).about,copy.about,backKeyboard(lang));
     else if (c.data==='nav:home') await sendCard(uid,'Lucky Exchange',uiLabels(lang).welcome,appButton(lang));
     else if (c.data==='manager') await sendCard(uid,uiLabels(lang).help,copy.message,backKeyboard(lang));
+    else if (c.data==='promos:subscribe') {
+      db.languages[uid]=lang;
+      if (!db.promoSubscribers.includes(uid)) db.promoSubscribers.push(uid);
+      save();await send(uid,promoCopy[lang].on);
+    } else if (c.data==='promos:unsubscribe') {
+      db.promoSubscribers=db.promoSubscribers.filter(user=>String(user)!==uid);
+      save();await send(uid,promoCopy[lang].off);
+    }
     else if (c.data==='accept_documents:'+DOC_VERSION) {
       consent(uid,true,true);save();await send(uid,copy.accepted+' '+DOC_VERSION);
     }
@@ -297,7 +343,44 @@ async function handleUpdate(u) {
   if (!m?.text || !m.from) return;
   const uid=String(m.from.id), chat=String(m.chat.id), cmd=m.text.match(/^\/(\w+)(?:@\w+)?(?:\s|$)/)?.[1];
   const lang=userLanguage(uid,m.from.language_code), copy=botCopy[lang];
-  if (chat===config.manager && ['status','aml'].includes(cmd)) {
+  if (cmd==='setmanager') {
+    if (chat!==activeManager() || !await managerAllowed(chat,uid)) return send(chat,'Команда доступна только действующему менеджеру.');
+    const [,nextManager]=m.text.trim().split(/\s+/);
+    if (!/^[1-9]\d{4,19}$/.test(nextManager||'')) return send(chat,'Использование: /setmanager 123456789\nУкажите личный Telegram ID менеджера.');
+    db.managerChatId=nextManager;
+    save();
+    return send(chat,'Менеджер для новых заявок и обращений изменён на '+nextManager+'. Если менеджер ещё не запускал бота, пусть сначала отправит /start.');
+  }
+  if (cmd==='creative' || cmd==='creatives') {
+    if (chat!==activeManager() || !await managerAllowed(chat,uid)) return send(chat,'Команда доступна только действующему менеджеру.');
+    if (cmd==='creatives') {
+      const labels=[
+        'Обмен под ваши задачи','Выбор направления','Три направления обмена','AML-проверка кошелька',
+        'Подтверждение до оплаты','Связь с менеджером','Адрес кошелька','Статус заявки','Проверка сети и адреса',
+        'Наличные или карта','Исправление данных','Расчёт обмена','PAYOUT: выплаты на карту',
+        'Отзыв и персональная скидка','GREEN FRIDAY: промокод GREENFRIDAY'
+      ];
+      return send(chat,'Креативы Lucky Exchange (1–'+creativeCount+'):\n'+labels.map((label,index)=>(index+1)+'. '+label).join('\n')+
+        '\n\nРассылка: /creative 1. Получают её только подписчики /promos.');
+    }
+    const [,rawNumber]=m.text.trim().split(/\s+/);
+    if (!/^\d{1,2}$/.test(rawNumber||'')) return send(chat,'Использование: /creative 1–'+creativeCount+'\nСписок креативов: /creatives');
+    const number=Number(rawNumber);
+    if (number<1 || number>creativeCount) return send(chat,'Номер креатива должен быть от 1 до '+creativeCount+'.');
+    const russian=creativeData(number,'ru');
+    if (russian?.expiresAt && Date.now()>Date.parse(russian.expiresAt)) return send(chat,'Срок действия этого креатива закончился.');
+    const recipients=[...new Set(db.promoSubscribers.map(String))];
+    if (!recipients.length) return send(chat,'Подписчиков пока нет. Пользователи могут включить рассылку командой /promos.');
+    if (creativeBroadcast) return send(chat,'Рассылка уже выполняется. Дождитесь отчёта.');
+    creativeBroadcast=true;
+    await send(chat,'Начинаю рассылку креатива №'+number+' подписчикам: '+recipients.length+'.');
+    void broadcastCreative(number,recipients,chat).catch(async error=>{
+      console.error('Creative broadcast failed:',String(error?.message||'unknown').replaceAll(config.token,'[redacted]'));
+      await send(chat,'Рассылка прервалась из-за ошибки.').catch(()=>{});
+    }).finally(()=>{creativeBroadcast=false;});
+    return;
+  }
+  if (chat===activeManager() && ['status','aml'].includes(cmd)) {
     if (!await managerAllowed(chat,uid)) return;
     const [,orderId,value]=m.text.trim().split(/\s+/);
     const order=db.orders.find(o=>o.id===orderId?.toUpperCase());
@@ -330,7 +413,7 @@ async function handleUpdate(u) {
       save();return send(chat,'Status '+order.id+': '+translate(order.status,'en'));
     } catch(e) {return send(chat,translate(e.message,'en'));}
   }
-  if (chat===config.manager && m.reply_to_message) {
+  if (chat===activeManager() && m.reply_to_message) {
     if (!await managerAllowed(chat,uid)) return;
     const route=db.routes[String(m.reply_to_message.message_id)];
     const recipient=typeof route==='object'?route.userId:route;
@@ -350,6 +433,17 @@ async function handleUpdate(u) {
     return;
   }
   if (m.chat.type!=='private') return;
+  if (cmd==='promos') {
+    db.languages[uid]=lang;save();
+    return send(chat,promoCopy[lang].intro,{reply_markup:{inline_keyboard:[[
+      {text:promoCopy[lang].yes,callback_data:'promos:subscribe'},
+      {text:promoCopy[lang].no,callback_data:'promos:unsubscribe'}
+    ]]}});
+  }
+  if (cmd==='nopromo') {
+    db.promoSubscribers=db.promoSubscribers.filter(user=>String(user)!==uid);
+    save();return send(chat,promoCopy[lang].off);
+  }
   if (cmd==='language') return sendCard(chat,copy.language,copy.choose,languageKeyboard(lang));
   if (cmd==='help') return send(chat,copy.helpText,{parse_mode:'HTML',reply_markup:appButton(lang)});
   if (cmd==='support') return sendCard(chat,uiLabels(lang).help,copy.supportHint,backKeyboard(lang));
@@ -377,14 +471,39 @@ async function handleUpdate(u) {
   return send(chat,copy.queued);
 }
 
-let flushing=false;
+let flushing=false, creativeBroadcast=false;
+async function broadcastCreative(number,recipients,managerChat) {
+  let sent=0,failed=0;
+  const blocked=new Set();
+  for (const recipient of recipients) {
+    try {
+      const lang=userLanguage(recipient,'en');
+      const campaign=creativeData(number,lang);
+      if (!campaign || (campaign.expiresAt && Date.now()>Date.parse(campaign.expiresAt))) {
+        failed++;continue;
+      }
+      await sendCreative(recipient,campaign);
+      sent++;
+    } catch (error) {
+      failed++;
+      const message=String(error?.message||'');
+      if (/blocked by the user|user is deactivated|chat not found/i.test(message)) blocked.add(recipient);
+    }
+    await new Promise(resolve=>setTimeout(resolve,60));
+  }
+  if (blocked.size) {
+    db.promoSubscribers=db.promoSubscribers.filter(user=>!blocked.has(String(user)));
+    save();
+  }
+  await send(managerChat,'Рассылка креатива №'+number+' завершена. Доставлено: '+sent+'; ошибок: '+failed+'.');
+}
 async function flush() {
   if (flushing) return;
   flushing=true;
   try {
     for (const item of [...db.outbox]) {
       try {
-        const msg=await send(item.chat||config.manager,item.text);
+        const msg=await send(item.chat||activeManager(),item.text);
         if (!item.chat) db.routes[String(msg.message_id)]={userId:item.userId,orderId:item.orderId||null};
         db.outbox=db.outbox.filter(x=>x.id!==item.id);save();
       } catch(e) { console.error('Доставка менеджеру не удалась:',e.message.replaceAll(config.token,'[redacted]'));break; }

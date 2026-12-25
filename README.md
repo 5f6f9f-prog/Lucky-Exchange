@@ -18,13 +18,13 @@ The app listens on the configured HOST and PORT. For Telegram, set BOT_TOKEN, MA
 npm run configure
 ```
 
-The configuration script updates Telegram descriptions, commands and the menu button in English, German, French and Russian. Run it before starting the bot when those settings need to be refreshed. The bot offers /help and /support, request status via /orders, document links via /offer and /privacy, and language selection via /language. Long legal documents are sent in numbered parts. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
+The configuration script updates Telegram descriptions, commands and the menu button in English, German, French and Russian. Run it before starting the bot when those settings need to be refreshed. The bot offers /help and /support, request status via /orders, document links via /offer and /privacy, and language selection via /language. The current manager can change the destination for new requests with /setmanager <telegram_user_id>. Long legal documents are sent in numbered parts. Set WELCOME_VARIANT to 1–12 to select a welcome message. All variants are in [creative/welcome-messages.md](creative/welcome-messages.md).
 
 ## Requests and AML
 
 A user selects a pair, reviews the estimate, network and wallet address, and accepts the terms and acknowledges the privacy policy. The manager receives a request. The initial AML state is pending. In the manager chat use /aml ID review, followed by /aml ID approved or /aml ID rejected after the actual review. The payment status requires AML approval. Once payment opens, the user has the configured PAYMENT_WINDOW_MINUTES (30 by default) to complete it. Expired requests are cancelled automatically. The audit history records the actor and time.
 
-The wallet page links to the third-party AML Rescan site for an optional preliminary check. This is a normal external link, not an API integration. Lucky Exchange does not automatically send request data to that provider. A user who chooses to use it enters a public wallet address on the provider's site and is subject to that site's terms and privacy policy. AML Rescan currently lists three free checks for new users and paid packages. Its report is informational and does not approve an exchange request.
+The wallet page routes questions to the configured manager and does not link to third-party AML providers. The operator manually reviews the submitted wallet address before payment details are shared. Users should not send funds until the manager confirms the review and instructions.
 
 The required AML step in this app remains a manual operator decision. Payment details stay blocked until the manager approves the wallet with `/aml ID approved`; a rejected review closes the request. After approval, use `/status ID 2`, then reply to the original request notification with the payment instructions. The mini app displays them and lets the customer tell the manager they followed the instructions. This confirmation is not an automatic payment check. No automated identity/KYC, transaction or blockchain screening is connected to this app. Do not collect identity documents, seed phrases or card details in Telegram chat. Establish a secure review process, access controls, retention rules and an appropriate legal basis before operating an exchange.
 
@@ -58,3 +58,7 @@ python3 scripts/render-posters.py /path/to/exports
 ```
 
 The Inter fonts and their OFL license are included in creative/fonts. The posters use indicative-rate language and describe manual review.
+
+## Creative broadcasts
+
+Users opt in with `/promos` and can unsubscribe at any time with `/nopromo`. The active manager can list the 15 image-and-caption creatives with `/creatives` and send one to opted-in users with `/creative <number>`. The manager link in each broadcast uses the current manager set by `/setmanager <telegram_user_id>`. The Friday offer expires at 23:59 Moscow time on 25 December 2026.
